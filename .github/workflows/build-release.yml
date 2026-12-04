@@ -130,7 +130,7 @@ jobs:
           - os: windows-latest
             artifact_suffix: windows-x64
             allow_failure: false
-          - os: macos-14
+          - os: macos-15
             artifact_suffix: macos-arm64
             allow_failure: false
     runs-on: ${{ matrix.os }}
