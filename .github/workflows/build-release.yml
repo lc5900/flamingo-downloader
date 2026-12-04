@@ -258,7 +258,7 @@ jobs:
               echo "macOS mode: signed only (notarization secrets missing)"
             fi
           else
-            echo "macOS mode: unsigned fallback (signing secrets missing)"
+            echo "macOS mode: ad-hoc signed app bundle (Developer ID secrets missing)"
           fi
 
       - name: Stage aria2 binary (Linux/macOS)
@@ -360,44 +360,40 @@ jobs:
           echo "Falling back to app-only bundle for signed macOS build."
           cargo tauri build --bundles app 2>&1 | tee target/release/bundle/metadata/macos-signed-app-only.log
 
-      - name: Build app bundle (macOS unsigned fallback)
+      - name: Build app bundle (macOS ad-hoc fallback)
         if: runner.os == 'macOS' && (env.APPLE_CERTIFICATE == '' || env.APPLE_CERTIFICATE_PASSWORD == '' || env.APPLE_SIGNING_IDENTITY == '' || steps.macos_signed_build.outcome == 'failure')
         working-directory: src-tauri
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p target/release/bundle/metadata
-          if [ "${{ steps.macos_signed_build.outcome || '' }}" = "failure" ]; then
-            echo "WARNING: macOS signed build failed. Falling back to unsigned build."
-          else
-            echo "WARNING: Missing macOS signing secrets (APPLE_CERTIFICATE/APPLE_CERTIFICATE_PASSWORD/APPLE_SIGNING_IDENTITY). Skipping unsigned macOS bundle on GitHub Actions."
-            printf '%s\n' \
-              'Skipped macOS bundle build on GitHub Actions because Apple signing secrets are not configured.' \
-              'Unsigned fallback packaging is currently unstable on the hosted macOS runner for this project.' \
-              'Configure APPLE_CERTIFICATE/APPLE_CERTIFICATE_PASSWORD/APPLE_SIGNING_IDENTITY (and notarization secrets if needed) to restore macOS artifacts.' \
-              > target/release/bundle/metadata/UNSIGNED-MACOS-BUILD.txt
-            exit 0
-          fi
-          unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
-          if cargo tauri build 2>&1 | tee target/release/bundle/metadata/macos-unsigned-build.log; then
-            true
-          else
-            echo "Unsigned macOS full bundle failed. Capturing DMG diagnostics..."
-            {
-              echo "---- bundle/dmg tree ----"
-              find target/release/bundle/dmg -maxdepth 2 -type f -print || true
-              echo "---- bundle_dmg.sh (head) ----"
-              sed -n '1,240p' target/release/bundle/dmg/bundle_dmg.sh || true
-              echo "---- rerun bundle_dmg.sh with xtrace ----"
-              bash -x target/release/bundle/dmg/bundle_dmg.sh || true
-            } 2>&1 | tee target/release/bundle/metadata/macos-dmg-debug.log
-            echo "Falling back to app-only bundle for unsigned macOS build."
-            cargo tauri build --bundles app 2>&1 | tee target/release/bundle/metadata/macos-unsigned-app-only.log
-          fi
+          unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          export APPLE_SIGNING_IDENTITY=-
+          cargo tauri build --bundles app 2>&1 | tee target/release/bundle/metadata/macos-ad-hoc-build.log
           cat > target/release/bundle/metadata/UNSIGNED-MACOS-BUILD.txt << 'EOF'
-          This macOS artifact is unsigned and not notarized.
-          Configure APPLE_CERTIFICATE/APPLE_SIGNING_IDENTITY/APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID for signed releases.
+          This macOS app has an ad-hoc signature. It has no Developer ID signature or Apple notarization.
           EOF
+
+      - name: Verify and archive macOS application bundle
+        if: runner.os == 'macOS'
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundle_dir="target/release/bundle/macos"
+          apps=("$bundle_dir"/*.app)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "Expected one macOS application bundle, found ${#apps[@]}"
+            exit 1
+          fi
+          app="${apps[0]}"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/$executable"
+          codesign --verify --deep --strict "$app"
+          app_name="$(basename "$app")"
+          tar -czf "$bundle_dir/$app_name.tar.gz" -C "$bundle_dir" "$app_name"
+          test -s "$bundle_dir/$app_name.tar.gz"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -462,10 +458,10 @@ jobs:
             bn="$(basename "$f")"
             platform="unknown"
             case "$f" in
-              *flamingo-linux-x64/*) platform="linux-x64"; linux_count=$((linux_count + 1)) ;;
-              *flamingo-windows-x64/*) platform="windows-x64"; windows_count=$((windows_count + 1)) ;;
-              *flamingo-macos-arm64/*) platform="macos-arm64"; macos_arm64_count=$((macos_arm64_count + 1)) ;;
-              *flamingo-macos-x64/*) platform="macos-x64"; macos_x64_count=$((macos_x64_count + 1)) ;;
+              *flamingo-linux-x64/*) platform="linux-x64" ;;
+              *flamingo-windows-x64/*) platform="windows-x64" ;;
+              *flamingo-macos-arm64/*) platform="macos-arm64" ;;
+              *flamingo-macos-x64/*) platform="macos-x64" ;;
             esac
 
             ext=""
@@ -488,6 +484,12 @@ jobs:
 
             out="Flamingo-Downloader-${tag}-${platform}${ext}"
             cp "$f" "release-assets-flat/$out"
+            case "$platform:$ext" in
+              linux-x64:.AppImage|linux-x64:.deb|linux-x64:.rpm) linux_count=$((linux_count + 1)) ;;
+              windows-x64:.exe|windows-x64:.msi) windows_count=$((windows_count + 1)) ;;
+              macos-arm64:.dmg|macos-arm64:.app.tar.gz) macos_arm64_count=$((macos_arm64_count + 1)) ;;
+              macos-x64:.dmg|macos-x64:.app.tar.gz) macos_x64_count=$((macos_x64_count + 1)) ;;
+            esac
           done
 
           if [ "$linux_count" -eq 0 ] || [ "$windows_count" -eq 0 ] || [ "$macos_arm64_count" -eq 0 ]; then
