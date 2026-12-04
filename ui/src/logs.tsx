@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
 
-import { App as AntApp, Button, Card, ConfigProvider, Input, Select, Space, Switch, Table, Typography, message, theme } from 'antd'
+import { App as AntApp, Button, Card, ConfigProvider, Input, Select, Space, Switch, Table, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import './index.css'
 import './logs.css'
+import { desktopTheme, useSystemDark } from './desktopTheme'
 
 type OperationLog = {
   ts: number
@@ -146,14 +148,13 @@ export default function LogsApp() {
     },
   ]
 
+  const systemDark = useSystemDark()
+  useEffect(() => {
+    document.documentElement.dataset.theme = systemDark ? 'dark' : 'light'
+  }, [systemDark])
+
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? theme.darkAlgorithm
-          : theme.defaultAlgorithm,
-      }}
-    >
+    <ConfigProvider theme={desktopTheme(systemDark)}>
       <AntApp>
         {msgCtx}
         <div className="logs-root">

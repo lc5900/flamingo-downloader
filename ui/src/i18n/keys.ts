@@ -76,6 +76,7 @@ export const I18N_KEYS = [
   "clearCategory",
   "clearCompleted",
   "clearCompletedConfirm",
+  "clearDownloadFilters",
   "clearedCount",
   "clipboardDetectedTitle",
   "clipboardDetectedUse",
@@ -204,6 +205,7 @@ export const I18N_KEYS = [
   "noCandidates",
   "noEta",
   "noMatchedRule",
+  "noMatchingDownloads",
   "noRetryLogs",
   "noRetryableFailed",
   "noRuntimeStatus",
@@ -237,6 +239,8 @@ export const I18N_KEYS = [
   "progressRowBackground",
   "queueBottom",
   "queueDown",
+  "queuePosition",
+  "queueStatus",
   "queueTop",
   "queueUp",
   "recentDownloads",
@@ -285,6 +289,7 @@ export const I18N_KEYS = [
   "scheduleOff",
   "scheduleWorkdayLimited",
   "search",
+  "searchDownloads",
   "searchPlaceholder",
   "seedRatio",
   "seedTime",
@@ -404,7 +409,8 @@ export const I18N_KEYS = [
   "url",
   "urlRequired",
   "userAgent",
-  "waitingTasks"
+  "waitingTasks",
+  "workspaceNavigation"
 ] as const
 
 export type I18nKey = typeof I18N_KEYS[number]

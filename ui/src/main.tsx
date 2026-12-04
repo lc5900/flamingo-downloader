@@ -27,8 +27,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, RootErrorStat
             padding: 24,
             color: '#f5f5f5',
             background: '#1f1f1f',
-            fontFamily:
-              "'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+            fontFamily: 'var(--font-ui)',
           }}
         >
           <h2 style={{ marginTop: 0 }}>Frontend startup failed</h2>

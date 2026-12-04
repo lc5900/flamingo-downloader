@@ -101,25 +101,25 @@ export const RulesPage: React.FC<RulesPageProps> = ({ t }) => {
     <Space direction="vertical" style={{ width: '100%' }} size={12}>
       {downloadDirRules.map((rule, index) => (
         <Card key={index} size="small">
-          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr 1fr', gap: 8, alignItems: 'start' }}>
-            <Form.Item label={t('enabled')} style={{ marginBottom: 8 }}>
+          <div className="rules-fields">
+            <Form.Item label={t('enabled')} layout="vertical">
               <Switch checked={rule.enabled} onChange={(v) => updateDownloadDirRule(index, 'enabled', v)} />
             </Form.Item>
-            <Form.Item label={t('matcher')} style={{ marginBottom: 8 }}>
+            <Form.Item label={t('matcher')} layout="vertical">
               <Select
                 value={rule.matcher}
                 onChange={(v) => updateDownloadDirRule(index, 'matcher', v)}
                 options={matcherOptions}
               />
             </Form.Item>
-            <Form.Item label={t('pattern')} style={{ marginBottom: 8 }}>
+            <Form.Item label={t('pattern')} layout="vertical">
               <Input
                 value={rule.pattern}
                 onChange={(e) => updateDownloadDirRule(index, 'pattern', e.target.value)}
                 placeholder="mp4,mkv or github.com or torrent"
               />
             </Form.Item>
-            <Form.Item label={t('saveDir')} style={{ marginBottom: 8 }}>
+            <Form.Item label={t('saveDir')} layout="vertical">
               <Input
                 value={rule.save_dir}
                 onChange={(e) => updateDownloadDirRule(index, 'save_dir', e.target.value)}
@@ -127,7 +127,7 @@ export const RulesPage: React.FC<RulesPageProps> = ({ t }) => {
               />
             </Form.Item>
           </div>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <div className="rules-actions">
             <Form.Item label={t('subdirByDomain')} style={{ marginBottom: 0 }}>
               <Switch checked={rule.subdir_by_domain} onChange={(v) => updateDownloadDirRule(index, 'subdir_by_domain', v)} />
             </Form.Item>

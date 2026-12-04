@@ -16,11 +16,11 @@
         "title": "Flamingo Downloader",
         "width": 1260,
         "height": 820,
-        "minWidth": 1080,
-        "minHeight": 700,
+        "minWidth": 820,
+        "minHeight": 620,
         "resizable": true,
         "devtools": false,
-        "backgroundColor": "#F5F7FA",
+        "backgroundColor": "#F4F3F8",
         "transparent": false
       }
     ],

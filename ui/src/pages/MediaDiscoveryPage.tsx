@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { Button, Card, Descriptions, Input, Select, Space, Table, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { SearchOutlined, DownloadOutlined, ScanOutlined, FileTextOutlined } from '@ant-design/icons'
+import { SearchOutlined, DownloadOutlined, ScanOutlined, FileOutlined, FileTextOutlined } from '@ant-design/icons'
 import * as api from '../api/client'
 import type { LinkCandidate, LinkParseResult } from '../types'
 import { fmtBytes } from '../utils/format'
@@ -119,32 +119,32 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
     {
       title: t('colName'),
       dataIndex: 'filename_hint',
-      width: 280,
       ellipsis: true,
       render: (_value, record) => (
-        <Space direction="vertical" size={2}>
+        <div className="media-result-name">
           <Typography.Text strong ellipsis>{record.filename_hint || record.final_url || record.url}</Typography.Text>
-          <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>{record.url}</Typography.Text>
-        </Space>
+          <Typography.Text type="secondary" ellipsis={{ tooltip: record.url }}>{record.url}</Typography.Text>
+        </div>
       ),
     },
     {
       title: t('candidateType'),
       dataIndex: 'kind',
-      width: 100,
+      width: 76,
       render: (value) => <Tag>{String(value || 'http').toUpperCase()}</Tag>,
     },
     {
       title: t('candidateDomain'),
       key: 'domain',
-      width: 180,
+      width: 104,
       ellipsis: true,
       render: (_value, record) => candidateDomain(record) || t('candidateUnknownDomain'),
     },
     {
       title: t('candidateSizeGroup'),
       key: 'size',
-      width: 130,
+      width: 92,
+      ellipsis: true,
       render: (_value, record) => {
         const size = Number(record.content_length || 0)
         if (size > 0) return fmtBytes(size)
@@ -154,13 +154,14 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
     {
       title: t('candidateScore'),
       dataIndex: 'score',
-      width: 80,
+      width: 86,
       sorter: (a, b) => a.score - b.score,
     },
     {
       title: t('candidateDuplicates'),
       dataIndex: 'duplicate_count',
-      width: 90,
+      width: 100,
+      ellipsis: true,
       render: (value) => Number(value || 0),
     },
   ]
@@ -194,28 +195,31 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
               allowClear
             />
             <Select
+              aria-label={t('candidateType')}
               value={kindFilter}
               onChange={setKindFilter}
               options={[
-                { label: t('filterAll'), value: 'all' },
+                { label: `${t('candidateType')}: ${t('filterAll')}`, value: 'all' },
                 ...kindOptions.map((v) => ({ label: v.toUpperCase(), value: v })),
               ]}
             />
             <Select
+              aria-label={t('candidateDomain')}
               value={domainFilter}
               onChange={setDomainFilter}
               showSearch
               optionFilterProp="label"
               options={[
-                { label: t('filterAll'), value: 'all' },
+                { label: `${t('candidateDomain')}: ${t('filterAll')}`, value: 'all' },
                 ...domainOptions.map((v) => ({ label: v, value: v })),
               ]}
             />
             <Select
+              aria-label={t('candidateSizeGroup')}
               value={sizeFilter}
               onChange={(v) => setSizeFilter(v)}
               options={[
-                { label: t('filterAll'), value: 'all' },
+                { label: `${t('colSize')}: ${t('filterAll')}`, value: 'all' },
                 { label: t('candidateUnknownSize'), value: 'unknown' },
                 { label: '< 100 MB', value: 'lt100m' },
                 { label: '100 MB - 1 GB', value: '100m-1g' },
@@ -255,7 +259,6 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
             >
               {t('invertSelection')}
             </Button>
-            <div className="media-result-actions-spacer" />
             <Input
               value={saveDir}
               onChange={(e) => setSaveDir(e.target.value)}
@@ -286,7 +289,7 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
             columns={columns}
             dataSource={filteredCandidates}
             loading={loading}
-            pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (total) => `${total} items` }}
+            pagination={{ pageSize: 20, hideOnSinglePage: true }}
             locale={{
               emptyText: (
                 <div className="media-empty-state">
@@ -303,7 +306,7 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
             onRow={(record) => ({
               onClick: () => setSelectedUrls([record.url]),
             })}
-            scroll={{ y: 480 }}
+            scroll={{ x: 600, y: 480 }}
           />
         </Space>
       </Card>
@@ -313,7 +316,7 @@ export const MediaDiscoveryPage: React.FC<MediaDiscoveryPageProps> = ({ t, onCre
             <Space direction="vertical" style={{ width: '100%' }} size={14}>
               <div className="media-preview">
                 <div className="media-preview-thumb">
-                  <span>{String(selectedCandidate.kind || 'HTTP').toUpperCase().slice(0, 4)}</span>
+                  <FileOutlined aria-hidden="true" />
                 </div>
                 <div>
                   <Typography.Text strong ellipsis>

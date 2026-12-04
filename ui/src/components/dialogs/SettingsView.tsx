@@ -20,7 +20,6 @@ import {
   KeyOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SafetyCertificateOutlined,
   SettingOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
@@ -196,48 +195,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </Space>
       }
     >
-      <div className="settings-inline-body">
-        <div className="settings-shell">
-          <aside className="settings-side-nav">
-            {[
-              { key: 'basic', label: t('tabBasic'), icon: <SettingOutlined /> },
-              { key: 'shortcuts', label: t('tabShortcuts'), icon: <KeyOutlined /> },
-              { key: 'diagnostics', label: t('tabDiagnostics'), icon: <ToolOutlined /> },
-              { key: 'updates', label: t('tabUpdates'), icon: <CloudDownloadOutlined /> },
-            ].map((item) => (
-              <Button
-                key={item.key}
-                type={settingsTab === item.key ? 'primary' : 'text'}
-                icon={item.icon}
-                block
-                onClick={() => setSettingsTab(item.key)}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </aside>
-          <div className="settings-content-area">
-            <div className="settings-category-strip">
-              {[
-                { key: 'basic', title: t('tabBasic'), desc: t('grpDownload'), icon: <SettingOutlined /> },
-                { key: 'basic', title: t('bridgeStatus'), desc: t('grpIntegration'), icon: <SafetyCertificateOutlined /> },
-                { key: 'diagnostics', title: t('grpReliability'), desc: t('startupSelfCheck'), icon: <ToolOutlined /> },
-                { key: 'updates', title: t('tabUpdates'), desc: t('checkUpdate'), icon: <CloudDownloadOutlined /> },
-              ].map((item, index) => (
-                <button
-                  type="button"
-                  className={`settings-category-card ${settingsTab === item.key ? 'active' : ''}`}
-                  key={`${item.key}-${index}`}
-                  onClick={() => setSettingsTab(item.key)}
-                >
-                  <span className="settings-category-icon">{item.icon}</span>
-                  <span className="settings-category-copy">
-                    <strong>{item.title}</strong>
-                    <span>{item.desc}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+      <div className="settings-content-area">
           <Tabs
             className="settings-tabs"
             activeKey={settingsTab}
@@ -246,6 +204,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {
                 key: 'basic',
                 label: t('tabBasic'),
+                icon: <SettingOutlined />,
                 children: (
                   <Form form={settingsForm} layout="vertical" className="settings-form">
                     <Form.Item name="first_run_done" hidden>
@@ -682,11 +641,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {
                 key: 'shortcuts',
                 label: t('tabShortcuts'),
+                icon: <KeyOutlined />,
                 children: shortcutSettings,
               },
               {
                 key: 'diagnostics',
                 label: t('tabDiagnostics'),
+                icon: <ToolOutlined />,
                 children: (
                   <Space direction="vertical" style={{ width: '100%' }}>
                     <Card size="small" title={t('startupSelfCheck')}>
@@ -746,6 +707,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {
                 key: 'updates',
                 label: t('tabUpdates'),
+                icon: <CloudDownloadOutlined />,
                 children: (
                   <Space direction="vertical" style={{ width: '100%' }}>
                     <Space wrap>
@@ -759,8 +721,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               },
             ]}
           />
-          </div>
-        </div>
       </div>
     </Card>
   )

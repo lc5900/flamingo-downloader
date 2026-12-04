@@ -27,24 +27,17 @@ import {
   Typography,
   message,
   notification,
-  theme,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  DeleteOutlined,
+  CloudDownloadOutlined,
+  FileOutlined,
+  PauseOutlined,
+  CaretRightOutlined,
   DownOutlined,
-  FileSearchOutlined,
   FolderOpenOutlined,
   MoreOutlined,
-  PauseCircleOutlined,
   SlidersOutlined,
-  VerticalAlignBottomOutlined,
-  VerticalAlignTopOutlined,
-  WarningOutlined,
 } from '@ant-design/icons'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
@@ -60,6 +53,8 @@ import {
 } from './components/dialogs/CommandPaletteDialog'
 import { Sidebar } from './components/layout/Sidebar'
 import { TopHeader } from './components/layout/TopHeader'
+import { TransferOverview } from './components/layout/TransferOverview'
+import { desktopTheme, useSystemDark } from './desktopTheme'
 import { defaultLayoutFor, useTableLayout } from './hooks/useTableLayout'
 import { detectLocale, I18N } from './i18n'
 import { DownloadedPage } from './pages/DownloadedPage'
@@ -190,16 +185,6 @@ function safeLocalStorageSet(key: string, value: string) {
   }
 }
 
-function safeMatchMediaDark(): boolean {
-  try {
-    return typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : false
-  } catch {
-    return false
-  }
-}
-
 function getSafeCurrentWindow(): ReturnType<typeof getCurrentWindow> | null {
   try {
     const tauriWindow = window as TauriInternalsWindow
@@ -300,10 +285,6 @@ function saveProgressRowBackgroundEnabled(enabled: boolean) {
   safeLocalStorageSet(PROGRESS_ROW_BG_KEY, enabled ? 'true' : 'false')
 }
 
-function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
-  if (mode === 'light' || mode === 'dark') return mode
-  return safeMatchMediaDark() ? 'dark' : 'light'
-}
 
 function safeDecode(value: string): string {
   try {
@@ -432,7 +413,7 @@ export default function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const tableWrapRef = useRef<HTMLDivElement | null>(null)
   const [tableWrapWidth, setTableWrapWidth] = useState(0)
-  const [themeMode, setThemeMode] = useState<ThemeMode>('light')
+  const [themeMode, setThemeMode] = useState<ThemeMode>('system')
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const [removeDeleteFiles, setRemoveDeleteFiles] = useState(false)
   const [removeTask, setRemoveTask] = useState<Task | null>(null)
@@ -440,9 +421,9 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const navigateToSection = useCallback((target: SectionKey) => {
     setSettingsOpen(false)
+    if (target !== section) setStatusFilter('all')
     setSection(target)
-  }, [setSection])
-  const [windowMoving, setWindowMoving] = useState(false)
+  }, [section, setSection, setStatusFilter])
   const [shortcutBindings, setShortcutBindings] = useState<ShortcutBindings>(() => loadShortcutBindings())
   const [shortcutDraft, setShortcutDraft] = useState<ShortcutBindings>(() => loadShortcutBindings())
   const [shortcutDisplayMode, setShortcutDisplayMode] = useState<ShortcutDisplayMode>(
@@ -529,7 +510,6 @@ export default function App() {
   const [fileSelectRows, setFileSelectRows] = useState<TaskFile[]>([])
   const [selectedFileIndexes, setSelectedFileIndexes] = useState<number[]>([])
   const [fileSelectLoading, setFileSelectLoading] = useState(false)
-  const movingTimerRef = useRef<number | null>(null)
   const effectiveThemeRef = useRef<'light' | 'dark'>('light')
   const systemMenuHandlersRef = useRef<{
     openAdd: () => void
@@ -739,6 +719,7 @@ export default function App() {
       void loadSettings()
       void loadLocalApiRecentActivity()
       void loadStorageSummary()
+      void checkBridgeStatus()
       void bindTaskUpdate()
     })
 
@@ -753,7 +734,7 @@ export default function App() {
       clearInterval(timer)
       if (unlistenTaskUpdate) unlistenTaskUpdate()
     }
-  }, [refresh, loadLocalApiRecentActivity, loadSettings, loadStorageSummary])
+  }, [refresh, loadLocalApiRecentActivity, loadSettings, loadStorageSummary, checkBridgeStatus])
 
   useEffect(() => {
     const checkStartupNotice = async () => {
@@ -883,16 +864,6 @@ export default function App() {
   }, [clipboardWatchEnabled, openAddFromDetected, t])
 
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => {
-      if (themeMode === 'system') setThemeMode('system')
-    }
-    media.addEventListener?.('change', onChange)
-    return () => media.removeEventListener?.('change', onChange)
-  }, [themeMode])
-
-  useEffect(() => {
     const prev = prevTaskStatusRef.current
     const next: Record<string, string> = {}
     for (const task of tasks) {
@@ -966,64 +937,18 @@ export default function App() {
     const ro = new ResizeObserver(() => update())
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [section, settingsOpen])
 
-  const effectiveTheme = resolveTheme(themeMode)
+  const systemDark = useSystemDark()
+  const effectiveTheme = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode
   useEffect(() => {
     effectiveThemeRef.current = effectiveTheme
+    document.documentElement.dataset.theme = effectiveTheme
+    return () => {
+      delete document.documentElement.dataset.theme
+    }
   }, [effectiveTheme])
 
-  useEffect(() => {
-    const darkCls = 'app-theme-dark'
-    const lightCls = 'app-theme-light'
-    const platformMacCls = 'app-platform-mac'
-    const platformNonMacCls = 'app-platform-nonmac'
-    document.body.classList.remove(darkCls, lightCls, platformMacCls, platformNonMacCls)
-    document.body.classList.add(effectiveTheme === 'dark' ? darkCls : lightCls)
-    document.body.classList.add(isMac ? platformMacCls : platformNonMacCls)
-    return () => {
-      document.body.classList.remove(darkCls, lightCls, platformMacCls, platformNonMacCls)
-    }
-  }, [effectiveTheme, isMac])
-
-  useEffect(() => {
-    const movingCls = 'app-window-moving'
-    if (windowMoving) document.body.classList.add(movingCls)
-    else document.body.classList.remove(movingCls)
-    return () => {
-      document.body.classList.remove(movingCls)
-    }
-  }, [windowMoving])
-
-  useEffect(() => {
-    const win = getSafeCurrentWindow()
-    if (!win) return
-    const pulseMoving = () => {
-      setWindowMoving(true)
-      if (movingTimerRef.current) window.clearTimeout(movingTimerRef.current)
-      movingTimerRef.current = window.setTimeout(() => {
-        setWindowMoving(false)
-      }, 140)
-    }
-
-    let unlistenMoved: (() => void) | null = null
-    let unlistenResized: (() => void) | null = null
-    ;(async () => {
-      try {
-        unlistenMoved = await win.onMoved(() => pulseMoving())
-        unlistenResized = await win.onResized(() => pulseMoving())
-      } catch {
-        // no-op
-      }
-    })()
-
-    return () => {
-      if (movingTimerRef.current) window.clearTimeout(movingTimerRef.current)
-      if (unlistenMoved) unlistenMoved()
-      if (unlistenResized) unlistenResized()
-      setWindowMoving(false)
-    }
-  }, [])
   const categoryOptions = useMemo(() => {
     const set = new Set<string>()
     for (const task of tasks) {
@@ -1032,7 +957,10 @@ export default function App() {
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [tasks])
-  const historyAnalytics = useMemo(() => buildTaskAnalytics(tasks), [tasks])
+  const historyAnalytics = useMemo(
+    () => buildTaskAnalytics(tasks.filter((task) => task.status.toLowerCase() === 'completed')),
+    [tasks],
+  )
   const topCategories = useMemo(() => topEntries(historyAnalytics.categoryCounts), [historyAnalytics])
   const topDomains = useMemo(() => topEntries(historyAnalytics.domainCounts), [historyAnalytics])
   const downloadedArchiveCounts = useMemo(() => {
@@ -1085,18 +1013,6 @@ export default function App() {
     [archiveCutoffTs, categoryFilter, downloadedView, searchText, section, sortBy, statusFilter, tasks],
   )
   const useVirtualTable = list.length > 150
-  const tableScroll = useMemo(
-    () =>
-      useVirtualTable
-        ? {
-            x: section === 'downloaded' ? 720 : 840,
-            y: '100%' as const,
-          }
-        : {
-            x: section === 'downloaded' ? 720 : 840,
-          },
-    [section, useVirtualTable],
-  )
   const onRowSelectionChange = useCallback((keys: React.Key[]) => {
     setSelectedTaskIds(keys.map((k) => String(k)))
   }, [])
@@ -1131,13 +1047,13 @@ export default function App() {
         completed += 1
         completedBytes += Number(task.total_length || task.completed_length || 0)
         if (Number(task.updated_at || 0) >= dayStartTs) completedToday += 1
-      } else if (status === 'active' || Number(task.download_speed || 0) > 0) {
+      } else if (status === 'active') {
         active += 1
       } else if (status === 'paused') {
         paused += 1
       } else if (status === 'error') {
         error += 1
-      } else {
+      } else if (status === 'queued') {
         waiting += 1
       }
     }
@@ -2756,8 +2672,9 @@ export default function App() {
             Number(columnWidths.status || 0) +
             Number(columnWidths.actions || 0)
       // Reserve space for selection/expand gutters and paddings.
-      const reserved = otherColsTotal + 180
-      const maxNameWidth = section === 'downloaded' ? 156 : 230
+      const compactTable = tableWrapWidth > 0 && tableWrapWidth < 780
+      const reserved = otherColsTotal + 76 - (compactTable ? columnWidths.actions - 88 : 0)
+      const maxNameWidth = section === 'downloaded' ? 520 : 420
       const dynamicName = Math.max(118, Math.min(maxNameWidth, tableWrapWidth - reserved))
       const nameWidth = tableWrapWidth > 0 ? dynamicName : 180
 
@@ -2769,119 +2686,67 @@ export default function App() {
         fixed: 'left' as const,
         ellipsis: true,
         render: (_: unknown, row: Task) => (
-          <Space size={6}>
-            <span style={{ fontWeight: 500 }}>{inferDisplayName(row)}</span>
-            {!!String(row.category || '').trim() && (
-              <Tag bordered={false} color="geekblue">
-                {String(row.category)}
-              </Tag>
-            )}
-          </Space>
+          <div className="task-name">
+            <span className="task-file-glyph" aria-hidden="true"><FileOutlined /></span>
+            <div className="task-name-copy">
+              <strong title={inferDisplayName(row)}>{inferDisplayName(row)}</strong>
+              <small>{row.category || String(row.task_type || 'http').toUpperCase()}</small>
+            </div>
+          </div>
         ),
       }
       const actionsCol = {
         key: 'actions',
         title: t('colActions'),
-        width:
-          section === 'downloaded'
-            ? Math.min(136, Number(columnWidths.actions || 136))
-            : Math.min(146, Number(columnWidths.actions || 146)),
+        width: compactTable ? 88 : columnWidths.actions,
         fixed: 'right' as const,
-        render: (_: unknown, row: Task) => (
-          <Space wrap>
-            {section !== 'downloaded' && (
-              <Button size="small" onClick={() => onOpenTaskDetail(row)}>
-                {t('details')}
-              </Button>
-            )}
-            {section === 'downloaded' && (
-              <Popover
-                title={t('compactDetails')}
-                trigger="click"
-                content={
-                  <Space direction="vertical" size={2}>
-                    <Typography.Text type="secondary">{t('taskIdLabel')}: {row.id}</Typography.Text>
-                    <Typography.Text type="secondary">{t('sourceLabel')}: {row.source || '-'}</Typography.Text>
-                    <Typography.Text type="secondary">
-                      {t('colStatus')}: {String(row.status).toLowerCase() === 'completed'
-                        ? t('downloadResultSuccess')
-                        : String(row.status).toLowerCase() === 'error'
-                          ? t('downloadResultFailed')
-                          : t('downloadResultInProgress')}
-                    </Typography.Text>
-                    <Typography.Text type="secondary">{t('colSize')}: {fmtBytes(row.total_length)}</Typography.Text>
-                    <Typography.Text type="secondary">{t('colCompletedAt')}: {fmtDateTime(row.updated_at)}</Typography.Text>
-                  </Space>
-                }
+        render: (_: unknown, row: Task) => {
+          const status = String(row.status || '').toLowerCase()
+          const completed = status === 'completed'
+          const paused = status === 'paused'
+          const isBt = row.task_type === 'torrent' || row.task_type === 'magnet'
+          const actionLabel = t(completed ? 'openFile' : paused ? 'resume' : 'pause')
+          return (
+            <Space size={6}>
+              <Tooltip title={actionLabel}>
+                <Button
+                  aria-label={actionLabel}
+                  icon={completed ? <FolderOpenOutlined /> : paused ? <CaretRightOutlined /> : <PauseOutlined />}
+                  onClick={() => completed ? onOpenFile(row) : onPauseResume(row)}
+                />
+              </Tooltip>
+              <Dropdown
+                trigger={['click']}
+                placement="bottomRight"
+                menu={{
+                  items: [
+                    { key: 'details', label: t('details'), onClick: () => onOpenTaskDetail(row) },
+                    ...(isBt ? [{
+                      key: 'files', label: t('fileSelect'), disabled: fileSelectLoading,
+                      onClick: () => onOpenFileSelection(row),
+                    }] : []),
+                    ...(completed ? [
+                      { key: 'folder', label: t('openDir'), onClick: () => onOpenDir(row) },
+                      { key: 'path', label: t('copyPath'), onClick: () => onCopyPath(row) },
+                      ...(isBt ? [{ key: 'seed', label: t('stopSeeding'), onClick: () => onStopSeeding(row) }] : []),
+                    ] : [{
+                      key: 'position', label: t('queuePosition'), children: [
+                        { key: 'top', label: t('queueTop'), onClick: () => onMoveTaskPosition(row, 'top') },
+                        { key: 'up', label: t('queueUp'), onClick: () => onMoveTaskPosition(row, 'up') },
+                        { key: 'down', label: t('queueDown'), onClick: () => onMoveTaskPosition(row, 'down') },
+                        { key: 'bottom', label: t('queueBottom'), onClick: () => onMoveTaskPosition(row, 'bottom') },
+                      ],
+                    }]),
+                    { type: 'divider' },
+                    { key: 'remove', label: t('remove'), danger: true, onClick: () => onRequestRemove(row) },
+                  ],
+                }}
               >
-                <Button size="small">{t('compactDetails')}</Button>
-              </Popover>
-            )}
-            {row.status !== 'completed' && (
-              <Button size="small" onClick={() => onPauseResume(row)}>
-                {String(row.status).toLowerCase() === 'paused' ? t('resume') : t('pause')}
-              </Button>
-            )}
-            {section !== 'downloaded' && row.status !== 'completed' && (
-              <>
-                <Button
-                  size="small"
-                  aria-label={t('queueTop')}
-                  title={t('queueTop')}
-                  icon={<VerticalAlignTopOutlined />}
-                  onClick={() => onMoveTaskPosition(row, 'top')}
-                />
-                <Button
-                  size="small"
-                  aria-label={t('queueUp')}
-                  title={t('queueUp')}
-                  icon={<ArrowUpOutlined />}
-                  onClick={() => onMoveTaskPosition(row, 'up')}
-                />
-                <Button
-                  size="small"
-                  aria-label={t('queueDown')}
-                  title={t('queueDown')}
-                  icon={<ArrowDownOutlined />}
-                  onClick={() => onMoveTaskPosition(row, 'down')}
-                />
-                <Button
-                  size="small"
-                  aria-label={t('queueBottom')}
-                  title={t('queueBottom')}
-                  icon={<VerticalAlignBottomOutlined />}
-                  onClick={() => onMoveTaskPosition(row, 'bottom')}
-                />
-              </>
-            )}
-            {(row.task_type === 'torrent' || row.task_type === 'magnet') && (
-              <Button size="small" loading={fileSelectLoading} onClick={() => onOpenFileSelection(row)}>
-                {t('fileSelect')}
-              </Button>
-            )}
-            {row.status === 'completed' && (
-              <>
-                {(row.task_type === 'torrent' || row.task_type === 'magnet') && (
-                  <Button size="small" onClick={() => onStopSeeding(row)}>
-                    {t('stopSeeding')}
-                  </Button>
-                )}
-                <Button size="small" icon={<FolderOpenOutlined />} onClick={() => onOpenDir(row)}>
-                  {t('openDir')}
-                </Button>
-                <Button size="small" onClick={() => onOpenFile(row)}>
-                  {t('openFile')}
-                </Button>
-                <Button size="small" onClick={() => onCopyPath(row)}>
-                  {t('copyPath')}
-                </Button>
-              </>
-            )}
-            <Button size="small" danger icon={<DeleteOutlined />} onClick={() => onRequestRemove(row)}>
-              {t('remove')}
-            </Button>
-          </Space>
-        ),
+                <Button icon={<MoreOutlined />} aria-label={t('moreActions')} />
+              </Dropdown>
+            </Space>
+          )
+        },
       }
 
       const sectionColumns =
@@ -2911,7 +2776,10 @@ export default function App() {
                 render: (_: unknown, row: Task) => {
                   const percent = taskProgressPercent(row)
                   return (
-                    <Typography.Text>{`${Number(percent.toFixed(1))}%`}</Typography.Text>
+                    <div className="task-progress">
+                      <span>{Number(percent.toFixed(1))}%</span>
+                      <progress aria-label={t('colProgress')} max={100} value={percent} />
+                    </div>
                   )
                 },
               },
@@ -2938,17 +2806,15 @@ export default function App() {
                 key: 'status',
                 title: t('colStatus'),
                 dataIndex: 'status',
-                width: Math.min(84, Number(columnWidths.status || 84)),
+                width: columnWidths.status,
                 render: (v: string, row: Task) => {
                   const status = String(v || '').toLowerCase()
-                  const isCompleted = status === 'completed'
                   const isError = status === 'error'
-                  const label = isCompleted
-                    ? t('downloadResultSuccess')
-                    : isError
-                      ? t('downloadResultFailed')
-                      : t('downloadResultInProgress')
-                  const tag = <Tag color={statusColor(String(v))}>{label}</Tag>
+                  const labels: Record<string, string> = {
+                    completed: 'filterCompleted', error: 'filterError', active: 'filterActive',
+                    paused: 'filterPaused', queued: 'filterQueued', metadata: 'filterMetadata',
+                  }
+                  const tag = <Tag className="task-status" data-stage={status}>{labels[status] ? t(labels[status]) : status}</Tag>
                   if (isError && (row.error_message || row.error_code || row.remediation)) {
                     const errText = [
                       row.health ? `${t('taskHealth')}: ${row.health}` : '',
@@ -3018,6 +2884,12 @@ export default function App() {
     [onResizeColumn, tableColumns],
   )
 
+  const tableWidth = Math.max(
+    tableWrapWidth,
+    mergedColumns.reduce((width, column) => width + Number(column.width || 0), 76),
+  )
+  const tableScroll = useVirtualTable ? { x: tableWidth, y: 440 } : { x: tableWidth }
+
   const layoutEditableColumns = useMemo(() => {
     if (section === 'downloaded') {
       return [
@@ -3039,50 +2911,21 @@ export default function App() {
 
   const TaskPageShell = section === 'downloaded' ? DownloadedPage : DownloadingPage
 
-  return (    <ConfigProvider
-      theme={{
-        algorithm: effectiveTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          borderRadius: 14,
-          colorPrimary: '#ff3f6e',
-          colorInfo: '#2f80ed',
-          colorSuccess: '#25c26e',
-          colorWarning: '#ffad33',
-          colorError: '#ff4d67',
-          fontFamily: "'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-          colorBgLayout: 'transparent',
-          colorBgContainer:
-            effectiveTheme === 'dark'
-              ? 'rgba(20, 25, 35, 0.72)'
-              : 'rgba(255, 255, 255, 0.86)',
-          colorBgElevated:
-            effectiveTheme === 'dark'
-              ? 'rgba(26, 32, 44, 0.9)'
-              : 'rgba(255, 255, 255, 0.96)',
-          colorBgMask:
-            effectiveTheme === 'dark'
-              ? 'rgba(0, 0, 0, 0.4)'
-              : 'rgba(0, 0, 0, 0.15)',
-          boxShadowSecondary:
-            effectiveTheme === 'dark'
-              ? '0 20px 56px rgba(0, 0, 0, 0.55)'
-              : '0 18px 48px rgba(36, 44, 68, 0.12)',
-        },
-      }}
-    >
+  return (
+    <ConfigProvider theme={desktopTheme(effectiveTheme === 'dark')}>
       <AntApp>
         {msgCtx}
-        <Layout className={`root-layout theme-${effectiveTheme} ${siderCollapsed ? 'sider-collapsed' : ''} ${windowMoving ? 'window-moving' : ''}`}>
+        <Layout className="root-layout">
           <Sidebar
-            effectiveTheme={effectiveTheme}
             siderCollapsed={siderCollapsed}
             settingsOpen={settingsOpen}
             section={section}
-            tasks={tasks}
+            activeCount={activeTaskCount}
+            completedCount={taskStatusSummary.completed}
             t={t}
             navigateToSection={navigateToSection}
             openSettings={openSettings}
-            setSiderCollapsed={setSiderCollapsed}
+            toggleSidebar={() => setSiderCollapsed((value) => !value)}
             bridgeStatus={bridgeStatus}
           />
 
@@ -3093,14 +2936,14 @@ export default function App() {
               setLocale={setLocale}
               onOpenAdd={onOpenAdd}
               openLogsWindow={openLogsWindow}
+              openImportExport={openImportExport}
               quickToggleTheme={quickToggleTheme}
               refresh={refresh}
               openCommandPalette={() => setCommandPaletteOpen(true)}
               loading={loading}
               searchText={searchText}
               setSearchText={setSearchText}
-              section={section}
-              setSection={setSection}
+              searchShortcut={displayShortcut(shortcutBindings.focus_search)}
             />
 
             <Layout.Content
@@ -3127,66 +2970,61 @@ export default function App() {
               <Suspense fallback={null}>
               <TaskPageShell>
                 <div className="task-workspace">
-                <Card
-                  className="main-card"
-                  title={section === 'downloaded' ? t('downloadedList') : t('currentDownloads')}
-                >
-                <div className="status-overview-grid" aria-label={t('overview')}>
-                  <div className="status-overview-card is-active">
-                    <span className="status-overview-icon"><ArrowDownOutlined /></span>
-                    <div>
-                      <Typography.Text type="secondary">
-                        {section === 'downloaded' ? t('filterCompleted') : t('activeDownloads')}
-                      </Typography.Text>
-                      <strong>{section === 'downloaded' ? taskStatusSummary.completed : taskStatusSummary.active}</strong>
-                      <Typography.Text type="secondary">
-                        {section === 'downloaded' ? fmtBytes(taskStatusSummary.completedBytes) : `${fmtBytes(totalDownloadSpeed)}/s`}
-                      </Typography.Text>
-                    </div>
-                  </div>
-                  <div className="status-overview-card is-waiting">
-                    <span className="status-overview-icon"><ClockCircleOutlined /></span>
-                    <div>
-                      <Typography.Text type="secondary">{t('waitingTasks')}</Typography.Text>
-                      <strong>{taskStatusSummary.waiting}</strong>
-                      <Typography.Text type="secondary">{t('filterQueued')}</Typography.Text>
-                    </div>
-                  </div>
-                  <div className="status-overview-card is-paused">
-                    <span className="status-overview-icon"><PauseCircleOutlined /></span>
-                    <div>
-                      <Typography.Text type="secondary">{t('filterPaused')}</Typography.Text>
-                      <strong>{taskStatusSummary.paused}</strong>
-                      <Typography.Text type="secondary">{t('pause')}</Typography.Text>
-                    </div>
-                  </div>
-                  <div className="status-overview-card is-error">
-                    <span className="status-overview-icon"><WarningOutlined /></span>
-                    <div>
-                      <Typography.Text type="secondary">{t('filterError')}</Typography.Text>
-                      <strong>{taskStatusSummary.error}</strong>
-                      <Typography.Text type="secondary">{t('retryFailed')}</Typography.Text>
-                    </div>
-                  </div>
-                </div>
+                  <h1 className="workspace-title">{t(section === 'downloaded' ? 'downloadedList' : 'currentDownloads')}</h1>
+                  <TransferOverview
+                    t={t}
+                    downloaded={section === 'downloaded'}
+                    summary={taskStatusSummary}
+                    pendingCount={activeTaskCount}
+                    speed={totalDownloadSpeed}
+                    statusFilter={statusFilter}
+                    setStatusFilter={setStatusFilter}
+                    storage={
+                      <Popover
+                        title={t('storageDirectories')}
+                        trigger="click"
+                        content={
+                          <div className="storage-details">
+                            {storageSummary?.download_dir && <div>{storageSummary.download_dir}</div>}
+                            {storageSummary && <strong>{t('freeSpace')} · {fmtBytes(storageSummary.free_bytes)}</strong>}
+                            {activeSaveDirs.map(({ dir, count, bytes }) => (
+                              <div className="storage-dir-item" key={dir}>
+                                <span title={dir}>{dir}</span>
+                                <small>{count} {t('tasks')} · {fmtBytes(bytes)}</small>
+                              </div>
+                            ))}
+                            {!storageSummary && activeSaveDirs.length === 0 && <span>—</span>}
+                          </div>
+                        }
+                      >
+                        <Button type="text" icon={<FolderOpenOutlined />} aria-label={t('storageDirectories')}>
+                          <span className="storage-button-label">{storageSummary ? fmtBytes(storageSummary.free_bytes) : t('storageDirectories')}</span>
+                        </Button>
+                      </Popover>
+                    }
+                  />
+                  <Card className="main-card queue-card">
                 <div className="list-toolbar">
                   <Space wrap className="list-toolbar-row">
+                    {section === 'downloading' && (
+                      <Select
+                        aria-label={t('statusFilter')}
+                        className="list-filter"
+                        value={statusFilter}
+                        onChange={setStatusFilter}
+                        options={[
+                          { value: 'all', label: `${t('statusFilter')}: ${t('filterAll')}` },
+                          { value: 'active', label: `${t('statusFilter')}: ${t('filterActive')}` },
+                          { value: 'paused', label: `${t('statusFilter')}: ${t('filterPaused')}` },
+                          { value: 'queued', label: `${t('statusFilter')}: ${t('filterQueued')}` },
+                          { value: 'error', label: `${t('statusFilter')}: ${t('filterError')}` },
+                          { value: 'metadata', label: `${t('statusFilter')}: ${t('filterMetadata')}` },
+                        ]}
+                      />
+                    )}
                     <Select
-                      style={{ width: 170 }}
-                      value={statusFilter}
-                      onChange={setStatusFilter}
-                      options={[
-                        { value: 'all', label: `${t('statusFilter')}: ${t('filterAll')}` },
-                        { value: 'active', label: `${t('statusFilter')}: ${t('filterActive')}` },
-                        { value: 'paused', label: `${t('statusFilter')}: ${t('filterPaused')}` },
-                        { value: 'queued', label: `${t('statusFilter')}: ${t('filterQueued')}` },
-                        { value: 'error', label: `${t('statusFilter')}: ${t('filterError')}` },
-                        { value: 'metadata', label: `${t('statusFilter')}: ${t('filterMetadata')}` },
-                        { value: 'completed', label: `${t('statusFilter')}: ${t('filterCompleted')}` },
-                      ]}
-                    />
-                    <Select
-                      style={{ width: 200 }}
+                      aria-label={t('categoryFilter')}
+                      className="list-filter"
                       value={categoryFilter}
                       onChange={setCategoryFilter}
                       options={[
@@ -3199,7 +3037,8 @@ export default function App() {
                       ]}
                     />
                     <Select
-                      style={{ width: 220 }}
+                      aria-label={t('sortBy')}
+                      className="list-filter list-filter-sort"
                       value={sortBy}
                       onChange={(v) => setSortBy(v as TaskSortKey)}
                       options={[
@@ -3211,7 +3050,8 @@ export default function App() {
                     />
                     {section === 'downloaded' && (
                       <Select
-                        style={{ width: 190 }}
+                        aria-label={t('historySummary')}
+                        className="list-filter"
                         value={downloadedView}
                         onChange={(value) => setDownloadedView(value as 'recent' | 'archive')}
                         options={[
@@ -3230,6 +3070,7 @@ export default function App() {
                       {t('layoutSettings')}
                     </Button>
                     <Dropdown
+                      trigger={['click']}
                       menu={{
                         items: [
                           ...(section === 'downloading'
@@ -3268,30 +3109,29 @@ export default function App() {
                         },
                       }}
                     >
-                      <Button icon={<MoreOutlined />}>
-                        {t('moreActions')} <DownOutlined />
+                      <Button className="list-more" icon={<MoreOutlined />} aria-label={t('moreActions')} title={t('moreActions')}>
+                        <span>{t('moreActions')} <DownOutlined /></span>
                       </Button>
                     </Dropdown>
-                    <Tag>{`${t('selectedCount')}: ${visibleSelectedTaskIds.length}`}</Tag>
+                    {visibleSelectedTaskIds.length > 0 && (
+                      <Tag>{t('selectedCount')} · {visibleSelectedTaskIds.length}</Tag>
+                    )}
                   </Space>
                   {section === 'downloaded' && (
-                    <div className="history-summary">
-                      <Typography.Text type="secondary">
-                        {t('historySummary')}: {historyAnalytics.total} {t('tasks')}
-                      </Typography.Text>
-                      <Tag>{`${t('filterCompleted')}: ${historyAnalytics.statusCounts.completed || 0}`}</Tag>
-                      <Tag>{`${t('filterError')}: ${historyAnalytics.statusCounts.error || 0}`}</Tag>
-                      <Tag>{`${t('totalSize')}: ${fmtBytes(historyAnalytics.totalBytes)}`}</Tag>
-                      <Tag>{`${t('sizeLarge')}: ${
-                        historyAnalytics.sizeBuckets.large + historyAnalytics.sizeBuckets.huge
-                      }`}</Tag>
-                      {topCategories.map(([name, count]) => (
-                        <Tag key={`category-${name}`}>{`${t('categoryFilter')}: ${name} (${count})`}</Tag>
-                      ))}
-                      {topDomains.map(([name, count]) => (
-                        <Tag key={`domain-${name}`}>{`${t('domain')}: ${name} (${count})`}</Tag>
-                      ))}
-                    </div>
+                    <details className="history-summary">
+                      <summary>{t('historySummary')} · {historyAnalytics.total} {t('tasks')}</summary>
+                      <Space wrap size={6} className="history-badges">
+                        <Tag>{`${t('sizeLarge')}: ${
+                          historyAnalytics.sizeBuckets.large + historyAnalytics.sizeBuckets.huge
+                        }`}</Tag>
+                        {topCategories.map(([name, count]) => (
+                          <Tag key={`category-${name}`}>{`${t('categoryFilter')}: ${name} (${count})`}</Tag>
+                        ))}
+                        {topDomains.map(([name, count]) => (
+                          <Tag key={`domain-${name}`}>{`${t('domain')}: ${name} (${count})`}</Tag>
+                        ))}
+                      </Space>
+                    </details>
                   )}
                 </div>
                 <div className="task-table-wrap" ref={tableWrapRef}>
@@ -3302,11 +3142,12 @@ export default function App() {
                   ) : (
                     <Table<Task>
                     className="task-table"
+                    rowHoverable
                     size={currentLayout.density}
                     rowKey="id"
                     loading={loading}
                     virtual={useVirtualTable}
-                    pagination={useVirtualTable ? false : { pageSize: 12 }}
+                    pagination={useVirtualTable ? false : { pageSize: 12, hideOnSinglePage: true }}
                     dataSource={list}
                     components={{
                       header: {
@@ -3324,7 +3165,7 @@ export default function App() {
                       const percent = taskProgressPercent(row)
                       const className = `progress-row progress-${status}`
                       const style = {
-                        '--row-progress-pct': `${Number(percent.toFixed(2))}%`,
+                        '--row-progress-pct': `${percent * 0.14}%`,
                       } as React.CSSProperties
                       return { className, style }
                     }}
@@ -3370,134 +3211,32 @@ export default function App() {
                     columns={mergedColumns}
                     locale={{
                       emptyText: (
-                        <Empty
-                          image={Empty.PRESENTED_IMAGE_SIMPLE}
-                          description={
-                            <Space direction="vertical" size={2}>
-                              <Typography.Text>
-                                {section === 'downloaded' ? t('emptyDownloaded') : t('emptyDownloading')}
-                              </Typography.Text>
-                              <Typography.Text type="secondary">{t('emptyHint')}</Typography.Text>
-                              {section !== 'downloaded' && (
-                                <Button type="primary" size="small" onClick={onOpenAdd}>
-                                  {t('newDownload')}
-                                </Button>
-                              )}
-                            </Space>
-                          }
-                        />
+                        <div className="queue-empty">
+                          <span className="queue-empty-icon" aria-hidden="true"><CloudDownloadOutlined /></span>
+                          <strong>{t(
+                            searchText.trim() || statusFilter !== 'all' || categoryFilter !== 'all'
+                              ? 'noMatchingDownloads'
+                              : section === 'downloaded' ? 'emptyDownloaded' : 'emptyDownloading',
+                          )}</strong>
+                          {searchText.trim() || statusFilter !== 'all' || categoryFilter !== 'all' ? (
+                            <Button onClick={() => {
+                              setSearchText('')
+                              setStatusFilter('all')
+                              setCategoryFilter('all')
+                            }}>{t('clearDownloadFilters')}</Button>
+                          ) : section === 'downloading' && (
+                            <span>{t('dropHint')}</span>
+                          )}
+                        </div>
                       ),
                     }}
                     />
                   )}
                 </div>
-                </Card>
-                <aside className="insight-panel" aria-label={t('overview')}>
-                  <div className="insight-card">
-                    <div className="insight-card-title">
-                      <ArrowDownOutlined />
-                      <span>{t('networkStatus')}</span>
-                    </div>
-                    <div className="insight-metric">
-                      <span>{t('downloadSpeed')}</span>
-                      <strong>{fmtBytes(totalDownloadSpeed)}/s</strong>
-                    </div>
-                    <div className="sparkline sparkline-blue" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <div className="insight-metric insight-metric-inline">
-                      <span>{t('uploadSpeed')}</span>
-                      <strong>-</strong>
-                    </div>
-                    <div className="insight-metric insight-metric-inline">
-                      <span>{t('activeConnections')}</span>
-                      <strong>{activeTaskCount}</strong>
-                    </div>
-                  </div>
-                  <div className="insight-card">
-                    <div className="insight-card-title">
-                      <CheckCircleOutlined />
-                      <span>{t('todayOverview')}</span>
-                    </div>
-                    <div className="insight-stat-list">
-                      <div><span>{t('todayCompleted')}</span><strong>{taskStatusSummary.completedToday}</strong></div>
-                      <div><span>{t('filterCompleted')}</span><strong>{taskStatusSummary.completed}</strong></div>
-                      <div><span>{t('totalSize')}</span><strong>{fmtBytes(taskStatusSummary.completedBytes)}</strong></div>
-                    </div>
-                  </div>
-                  <div className="insight-card">
-                    <div className="insight-card-title">
-                      <FolderOpenOutlined />
-                      <span>{t('storageDirectories')}</span>
-                    </div>
-                    {activeSaveDirs.length > 0 ? (
-                      <div className="storage-dir-list">
-                        {activeSaveDirs.map((item) => (
-                          <div className="storage-dir-item" key={item.dir}>
-                            <div>
-                              <strong>{item.dir}</strong>
-                              <span>{item.count} {t('tasks')}</span>
-                            </div>
-                            <Typography.Text>{fmtBytes(item.bytes)}</Typography.Text>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <>
-                    <div className="storage-line">
-                      <span>{fmtBytes(Number(storageSummary?.free_bytes || 0))}</span>
-                      <strong>{storageSummary?.download_dir || '-'}</strong>
-                    </div>
-                    <div className="storage-bar">
-                      <span style={{ width: storageSummary?.free_bytes ? '68%' : '8%' }} />
-                    </div>
-                      </>
-                    )}
-                  </div>
-                  <div className="insight-card quick-actions-card">
-                    <div className="insight-card-title">
-                      <SlidersOutlined />
-                      <span>{t('systemTools')}</span>
-                    </div>
-                    <Button block icon={<FolderOpenOutlined />} onClick={openImportExport}>
-                      {t('systemImportExport')}
-                    </Button>
-                    <Button block icon={<FileSearchOutlined />} onClick={openLogsWindow}>
-                      {t('systemOpenLogs')}
-                    </Button>
-                    <Button block icon={<ArrowUpOutlined />} onClick={openSettings}>
-                      {t('systemOpenSettings')}
-                    </Button>
-                  </div>
-                </aside>
+                  </Card>
                 </div>
               </TaskPageShell>
               </Suspense>
-              {section === 'downloading' && (
-                <div className="content-status-bar">
-                  <Space size={16}>
-                    <Typography.Text type="secondary">
-                      {t('navDownloading')}:{' '}
-                      <Typography.Text strong>{activeTaskCount}</Typography.Text>
-                    </Typography.Text>
-                    <Typography.Text type="secondary">
-                      {t('colSpeed')}:{' '}
-                      <Typography.Text strong>{fmtBytes(totalDownloadSpeed)}/s</Typography.Text>
-                    </Typography.Text>
-                    <Typography.Text type="secondary">
-                      {t('freeSpace')}:{' '}
-                      <Typography.Text strong>
-                        {fmtBytes(Number(storageSummary?.free_bytes || 0))}
-                      </Typography.Text>
-                    </Typography.Text>
-                  </Space>
-                </div>
-              )}
               </>
               )}
         {settingsOpen && (
@@ -3760,7 +3499,7 @@ export default function App() {
               </div>
             }
             placement="right"
-            width={760}
+            size="min(760px, 100vw)"
             open={detailOpen}
             onClose={() => setDetailOpen(false)}
             className="task-detail-drawer"

@@ -1,4 +1,3 @@
-import type React from 'react'
 import { Layout, Tooltip } from 'antd'
 import {
   CompassOutlined,
@@ -9,139 +8,73 @@ import {
   SafetyCertificateOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
-import type { BrowserBridgeStatus, SectionKey, Task } from '../../types'
+import type { BrowserBridgeStatus, SectionKey } from '../../types'
 import flamingoIcon from '../../../../src-tauri/icons/icon.png'
 
 interface SidebarProps {
-  effectiveTheme: 'light' | 'dark'
   siderCollapsed: boolean
   settingsOpen: boolean
   section: SectionKey
-  tasks: Task[]
+  activeCount: number
+  completedCount: number
   t: (k: string) => string
   navigateToSection: (s: SectionKey) => void
   openSettings: () => void
-  setSiderCollapsed: React.Dispatch<React.SetStateAction<boolean>>
+  toggleSidebar: () => void
   bridgeStatus: BrowserBridgeStatus | null
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  effectiveTheme,
-  siderCollapsed,
-  settingsOpen,
-  section,
-  tasks,
-  t,
-  navigateToSection,
-  openSettings,
-  setSiderCollapsed,
-  bridgeStatus,
-}) => {
-  const activeCount = tasks.filter((x) => x.status !== 'completed').length
-  const completedCount = tasks.filter((x) => x.status === 'completed').length
+export function Sidebar({
+  siderCollapsed, settingsOpen, section, activeCount, completedCount, t,
+  navigateToSection, openSettings, toggleSidebar, bridgeStatus,
+}: SidebarProps) {
+  const bridgeLabel = bridgeStatus ? t(bridgeStatus.connected ? 'bridgeConnected' : 'bridgeDisconnected') : '—'
+  const items = [
+    { key: 'downloading', label: t('navDownloading'), icon: <DownloadOutlined />, count: activeCount },
+    { key: 'downloaded', label: t('navDownloaded'), icon: <FileDoneOutlined />, count: completedCount },
+    { key: 'media_discovery', label: t('mediaDiscovery'), icon: <CompassOutlined /> },
+    { key: 'rules', label: t('rules'), icon: <SafetyCertificateOutlined /> },
+    { key: 'settings', label: t('settings'), icon: <SettingOutlined /> },
+  ] as const
 
   return (
-    <Layout.Sider
-      theme={effectiveTheme}
-      width={248}
-      collapsedWidth={72}
-      collapsed={siderCollapsed}
-      trigger={null}
-      className={`side ${siderCollapsed ? 'side-collapsed' : ''}`}
-    >
+    <Layout.Sider width={208} collapsedWidth={64} collapsed={siderCollapsed} trigger={null} className="side">
       <div className="brand">
         <img className="brand-icon" src={flamingoIcon} alt="" />
-        {!siderCollapsed && (
-          <span className="brand-copy">
-            <span className="brand-text">Flamingo</span>
-            <span className="brand-subtitle">Downloader</span>
-          </span>
-        )}
+        <span className="brand-copy"><strong>Flamingo</strong><small>Downloader</small></span>
       </div>
-      <div className="side-nav">
-        <Tooltip title={siderCollapsed ? `${t('navDownloading')} (${activeCount})` : undefined} placement="right">
-          <button
-            type="button"
-            className={`side-nav-item ${!settingsOpen && section === 'downloading' ? 'active' : ''}`}
-            onClick={() => navigateToSection('downloading')}
-          >
-            <DownloadOutlined className="side-nav-icon" />
-            {!siderCollapsed && (
-              <span className="side-nav-label">
-                {t('navDownloading')}
-                <span className="side-nav-count side-nav-count-hot">{activeCount}</span>
-              </span>
-            )}
-          </button>
-        </Tooltip>
-        <Tooltip title={siderCollapsed ? `${t('navDownloaded')} (${completedCount})` : undefined} placement="right">
-          <button
-            type="button"
-            className={`side-nav-item ${!settingsOpen && section === 'downloaded' ? 'active' : ''}`}
-            onClick={() => navigateToSection('downloaded')}
-          >
-            <FileDoneOutlined className="side-nav-icon" />
-            {!siderCollapsed && (
-              <span className="side-nav-label">
-                {t('navDownloaded')}
-                <span className="side-nav-count">{completedCount}</span>
-              </span>
-            )}
-          </button>
-        </Tooltip>
-        <Tooltip title={siderCollapsed ? t('mediaDiscovery') : undefined} placement="right">
-          <button
-            type="button"
-            className={`side-nav-item ${!settingsOpen && section === 'media_discovery' ? 'active' : ''}`}
-            onClick={() => navigateToSection('media_discovery')}
-          >
-            <CompassOutlined className="side-nav-icon" />
-            {!siderCollapsed && <span className="side-nav-label">{t('mediaDiscovery')}</span>}
-          </button>
-        </Tooltip>
-        <Tooltip title={siderCollapsed ? t('rules') : undefined} placement="right">
-          <button
-            type="button"
-            className={`side-nav-item ${!settingsOpen && section === 'rules' ? 'active' : ''}`}
-            onClick={() => navigateToSection('rules')}
-          >
-            <SafetyCertificateOutlined className="side-nav-icon" />
-            {!siderCollapsed && <span className="side-nav-label">{t('rules')}</span>}
-          </button>
-        </Tooltip>
-        <Tooltip title={siderCollapsed ? t('settings') : undefined} placement="right">
-          <button
-            type="button"
-            className={`side-nav-item ${settingsOpen ? 'active' : ''}`}
-            onClick={openSettings}
-          >
-            <SettingOutlined className="side-nav-icon" />
-            {!siderCollapsed && <span className="side-nav-label">{t('settings')}</span>}
-          </button>
-        </Tooltip>
-      </div>
-      {!siderCollapsed && (
-        <div className="side-illustration" aria-hidden="true">
-          <img src={flamingoIcon} alt="" />
-          <div className="side-water side-water-a" />
-          <div className="side-water side-water-b" />
-        </div>
-      )}
+      <nav className="side-nav" aria-label={t('workspaceNavigation')}>
+        {items.map(({ key, label, icon, ...item }) => {
+          const selected = key === 'settings' ? settingsOpen : !settingsOpen && section === key
+          return (
+            <Tooltip key={key} title={label} placement="right" trigger={['hover', 'focus']}>
+              <button
+                type="button"
+                className="side-nav-item"
+                aria-label={label}
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => key === 'settings' ? openSettings() : navigateToSection(key)}
+              >
+                {icon}
+                <span className="side-nav-label">{label}</span>
+                {'count' in item && <span className="side-nav-count">{item.count}</span>}
+              </button>
+            </Tooltip>
+          )
+        })}
+      </nav>
       <div className="side-footer">
-        {!siderCollapsed && (
-          <div className="side-connection-card">
-            <span className={`side-connection-dot ${bridgeStatus?.connected ? 'connected' : 'disconnected'}`} />
-            <span>
-              <strong>{bridgeStatus?.connected ? t('bridgeConnected') : t('bridgeDisconnected')}</strong>
-              {bridgeStatus?.endpoint && <small>{bridgeStatus.endpoint}</small>}
-            </span>
-          </div>
-        )}
-        <Tooltip title={siderCollapsed ? t('expandSidebar') : t('collapseSidebar')} placement="right">
+        <div className="bridge-status" title={bridgeStatus?.endpoint || bridgeLabel} aria-label={`${t('bridgeStatus')} · ${bridgeLabel}`}>
+          <span className="bridge-dot" data-connected={bridgeStatus?.connected || undefined} />
+          <span className="bridge-copy"><strong>{t('bridgeStatus')}</strong><small>{bridgeLabel}</small></span>
+        </div>
+        <Tooltip title={t(siderCollapsed ? 'expandSidebar' : 'collapseSidebar')}>
           <button
             type="button"
             className="side-collapse-btn"
-            onClick={() => setSiderCollapsed((v) => !v)}
+            aria-label={t(siderCollapsed ? 'expandSidebar' : 'collapseSidebar')}
+            aria-expanded={!siderCollapsed}
+            onClick={toggleSidebar}
           >
             {siderCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
           </button>
@@ -150,4 +83,3 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </Layout.Sider>
   )
 }
-

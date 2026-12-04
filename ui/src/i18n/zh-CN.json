@@ -1,4 +1,10 @@
 {
+  "workspaceNavigation": "工作区导航",
+  "searchDownloads": "搜索下载任务",
+  "queueStatus": "队列状态",
+  "queuePosition": "队列位置",
+  "noMatchingDownloads": "没有匹配的下载任务",
+  "clearDownloadFilters": "清除筛选",
   "navDownloading": "下载中",
   "navDownloaded": "已下载",
   "mediaDiscovery": "发现媒体",

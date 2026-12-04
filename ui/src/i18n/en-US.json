@@ -1,4 +1,10 @@
 {
+  "workspaceNavigation": "Workspace navigation",
+  "searchDownloads": "Search downloads",
+  "queueStatus": "Queue Status",
+  "queuePosition": "Queue Position",
+  "noMatchingDownloads": "No matching downloads",
+  "clearDownloadFilters": "Clear Filters",
   "navDownloading": "Downloading",
   "navDownloaded": "Downloaded",
   "mediaDiscovery": "Media Discovery",

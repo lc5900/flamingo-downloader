@@ -27,25 +27,25 @@ Chinese README: [`README_zh.md`](README_zh.md)
 
 ## Screenshots
 
-Latest screenshots are in `docs/screenshots/`.
+These screenshots show sample tasks and settings in the light and dark appearances.
 
 ### Main (Downloading)
 
 ![Main Window - Downloading](docs/screenshots/main-overview.png)
 
-The main window uses a light Flamingo desktop layout: branded sidebar, toolbar search/actions, task table, status overview cards, and a right-side insight panel for network, storage, and quick actions.
+See the total download speed and queue breakdown above the task list. Select a status to filter the queue, or open the storage overview to see save directories and available space.
 
 ### Main (Downloaded)
 
 ![Main Window - Downloaded](docs/screenshots/main-downloaded.png)
 
-The downloaded view shows completed tasks with history summary statistics and archive/recent toggle.
+Browse recent or archived downloads and expand the history summary to see category and domain counts. This view shows the dark appearance.
 
 ### New Download
 
 ![Add Download](docs/screenshots/add-download-modal.png)
 
-Tabbed two-column layout with URL/Magnet/Torrent modes, presets, output naming, and advanced options.
+Add a URL, magnet link, or torrent file. Choose a save directory and review presets, output naming, and advanced options before adding the task.
 
 ### Media Discovery
 
