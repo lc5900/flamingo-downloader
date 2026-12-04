@@ -389,7 +389,7 @@ jobs:
           fi
           app="${apps[0]}"
           executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/$executable"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch arm64
           codesign --verify --deep --strict "$app"
           app_name="$(basename "$app")"
           tar -czf "$bundle_dir/$app_name.tar.gz" -C "$bundle_dir" "$app_name"
@@ -470,6 +470,7 @@ jobs:
                 cp "$f" "release-assets-flat/$bn"
                 continue
                 ;;
+              linuxdeploy-*.AppImage) continue ;;
               *.AppImage) ext=".AppImage" ;;
               *.dmg) ext=".dmg" ;;
               *.msi) ext=".msi" ;;
