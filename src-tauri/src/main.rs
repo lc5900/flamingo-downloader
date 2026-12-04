@@ -1474,7 +1474,10 @@ fn main() {
         }
     };
 
-    app.run(|_app_handle, _event| {
+    app.run(|app_handle, event| {
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app_handle, event);
+
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = &event {
             for url in urls {
