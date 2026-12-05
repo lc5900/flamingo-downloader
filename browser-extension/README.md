@@ -79,7 +79,7 @@ When enabled, bridge add for manifest URLs returns `mode=ffmpeg_merge`.
 
 ## Native messaging
 
-The desktop package includes a Go native messaging host. [Register it for Chromium or Firefox](native-host/README.md) and enable **Use native messaging** in the extension.
+The extension uses the local HTTP bridge by default. To use Native Messaging, download the optional Go host, [register it for Chromium or Firefox](native-host/README.md), and enable **Use native messaging** in the extension.
 
 ## Build notes
 

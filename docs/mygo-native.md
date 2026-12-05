@@ -40,26 +40,28 @@ go run -tags mygo_nowebview .
 
 ## 打包
 
-在 `mygo/` 构建浏览器 Native Messaging 主机，再运行 MyGO 打包。Windows 的主机名称加 `.exe`。如需随包提供 aria2，将匹配目标平台的二进制及许可证放入 `mygo/resources/aria2/bin/`。
+在 `mygo/` 运行 MyGO 打包。如需随包提供 aria2，将匹配目标平台的二进制及许可证放入 `mygo/resources/aria2/bin/`。
 
 ```sh
-mkdir -p resources
-go build -o resources/flamingo-native-host ./cmd/flamingo-native-host
 GOFLAGS=-tags=mygo_nowebview go tool mygo build
 ```
 
 Windows PowerShell 在 `mygo/` 下执行以下命令。
 
 ```powershell
-New-Item -ItemType Directory -Force resources | Out-Null
-go build -o resources/flamingo-native-host.exe ./cmd/flamingo-native-host
 $env:GOFLAGS = '-tags=mygo_nowebview'
 go tool mygo build
 ```
 
 MyGO 根据 `mygo.json` 注册种子和 Metalink 文件关联，并把原生程序和资源打包到 `mygo/build/`。
 
-本分支的 [MyGO Native 流水线](../.github/workflows/mygo-native.yml)在 Windows x64、macOS ARM64 和 Linux x64 runner 上构建 Go 应用和浏览器主机。Windows 安装器内置 aria2。macOS 使用 `go tool mygo build -skip-dmg -sign -` 生成临时签名的应用后归档，使用系统安装的 aria2。Linux 生成 DEB、RPM 和 tar 归档，DEB 与 RPM 声明发行版的 aria2 依赖。
+桌面包内置本机 HTTP 桥接。可选 Native Messaging 主机单独构建，Windows 输出文件名加 `.exe`。注册步骤见[浏览器主机说明](../browser-extension/native-host/README.md)。
+
+```sh
+go build -trimpath -ldflags '-s -w' -o build/optional-native-host/flamingo-native-host ./cmd/flamingo-native-host
+```
+
+本分支的 [MyGO Native 流水线](../.github/workflows/mygo-native.yml)在 Windows x64、macOS ARM64 和 Linux x64 runner 上分别打包 Go 应用和可选浏览器主机。Windows 安装器内置 aria2。macOS 使用 `go tool mygo build -skip-dmg -sign -` 生成临时签名的应用后归档，使用系统安装的 aria2。Linux 生成 DEB、RPM 和 tar 归档，DEB 与 RPM 声明发行版的 aria2 依赖。
 
 [Actions 预览制品](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)包含 SHA-256 校验和。三个平台都会运行 Go 集成测试，验证 aria2 下载、暂停、恢复、校验和持久化。
 

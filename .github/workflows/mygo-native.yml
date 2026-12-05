@@ -94,10 +94,6 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == mygo-v* ]]; then
             args+=(-version "${GITHUB_REF_NAME#mygo-v}")
           fi
-          mkdir -p resources
-          host=flamingo-native-host
-          if [ "$RUNNER_OS" = Windows ]; then host+=.exe; fi
-          go build -o "resources/$host" ./cmd/flamingo-native-host
           go tool mygo build "${args[@]}"
 
       - name: Verify packages and generate checksums
@@ -114,7 +110,7 @@ jobs:
               packages=("$output"/flamingo-native-setup-*.exe)
               test "${#packages[@]}" -eq 1
               test -s "$output/Flamingo Native.exe"
-              test -s "$output/flamingo-native-host.exe"
+              test ! -e "$output/flamingo-native-host.exe"
               test ! -e "$output/flamingo_engine.exe"
               test -s "$output/aria2/bin/aria2c.exe"
               test -s "$output/aria2/bin/COPYING"
@@ -126,7 +122,7 @@ jobs:
               executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
               lipo "$app/Contents/MacOS/$executable" -verify_arch arm64
               test ! -e "$app/Contents/Resources/flamingo_engine"
-              lipo "$app/Contents/Resources/flamingo-native-host" -verify_arch arm64
+              test ! -e "$app/Contents/Resources/flamingo-native-host"
               codesign --verify --deep --strict "$app"
               archive="ci-artifacts/flamingo-native-macos-arm64.app.tar.gz"
               tar -czf "$archive" -C "$output" "$(basename "$app")"
@@ -142,7 +138,7 @@ jobs:
               test "${#archives[@]}" -eq 1
               dpkg-deb -f "${deb[0]}" Depends | grep -F aria2
               tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo-native$'
-              tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo-native-host$'
+              test ! -e "$output/flamingo-native-host"
               packages=("${deb[0]}" "${rpm[0]}" "${archives[0]}")
               test ! -e "$output/flamingo_engine"
               ;;
@@ -164,6 +160,53 @@ jobs:
         with:
           name: flamingo-mygo-${{ matrix.platform }}
           path: mygo/ci-artifacts/
+          if-no-files-found: error
+
+      - name: Package the optional Native Messaging host
+        shell: bash
+        working-directory: mygo
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          stage=build/optional-native-host
+          artifacts=build/native-host-artifacts
+          mkdir -p "$stage" "$artifacts"
+          host=flamingo-native-host
+          if [ "$RUNNER_OS" = Windows ]; then host+=.exe; fi
+          go build -trimpath -ldflags '-s -w' -o "$stage/$host" ./cmd/flamingo-native-host
+          cp ../browser-extension/native-host/README.md "$stage/README.md"
+          cp ../LICENSE "$stage/LICENSE"
+          archive="flamingo-native-host-$PLATFORM"
+          if [ "$RUNNER_OS" = Windows ]; then
+            archive+=.zip
+            STAGE="$stage" ARCHIVE="$artifacts/$archive" pwsh -NoProfile -Command '
+              $ErrorActionPreference = "Stop"
+              $files = Get-ChildItem -LiteralPath $env:STAGE -File
+              Compress-Archive -LiteralPath $files.FullName -DestinationPath $env:ARCHIVE
+            '
+          else
+            if [ "$RUNNER_OS" = macOS ]; then
+              lipo "$stage/$host" -verify_arch arm64
+              codesign --force --sign - "$stage/$host"
+              codesign --verify --strict "$stage/$host"
+            fi
+            archive+=.tar.gz
+            tar -czf "$artifacts/$archive" -C "$stage" "$host" README.md LICENSE
+          fi
+          test -s "$artifacts/$archive"
+          (
+            cd "$artifacts"
+            if command -v sha256sum >/dev/null; then
+              sha256sum "$archive" > SHA256SUMS.txt
+            else
+              shasum -a 256 "$archive" > SHA256SUMS.txt
+            fi
+          )
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flamingo-mygo-native-host-${{ matrix.platform }}
+          path: mygo/build/native-host-artifacts/
           if-no-files-found: error
 
   browser-extension:

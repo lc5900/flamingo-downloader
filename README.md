@@ -27,6 +27,8 @@ Open the latest successful **MyGO Native** run on the [Actions page for this bra
 
 Each artifact includes SHA-256 checksums. The macOS preview is distributed without Apple notarization.
 
+The browser extension works with the built-in local HTTP bridge. For Native Messaging, download the separate `flamingo-mygo-native-host-<platform>` Actions artifact or the `flamingo-native-host-<platform>` release archive. [Native Messaging setup](browser-extension/native-host/README.md)
+
 ## Develop locally
 
 Install Go 1.27.3 or newer and aria2. On Linux, install the GTK 3 runtime. Run from the repository root.
@@ -36,7 +38,7 @@ cd mygo
 go run -tags mygo_nowebview .
 ```
 
-On first launch, check the download folder and aria2 under **Preferences → Engine**. Use `-profile` for an isolated data directory or `-locale zh-CN` for Chinese. See the [local packaging guide](docs/mygo-native.md#打包) for staging the engine and running MyGO's packager.
+On first launch, check the download folder and aria2 under **Preferences → Engine**. Use `-profile` for an isolated data directory or `-locale zh-CN` for Chinese. See the [local packaging guide](docs/mygo-native.md#打包) for running MyGO's packager.
 
 ## CI and architecture
 
@@ -50,7 +52,7 @@ Use `http://127.0.0.1:17789/add` with the bridge token from **Preferences → In
 
 - Extension source: [`browser-extension/`](browser-extension)
 - Extension docs: [`browser-extension/README.md`](browser-extension/README.md)
-- Native host scripts: [`browser-extension/native-host/`](browser-extension/native-host)
+- Optional Native Messaging setup [documentation](browser-extension/native-host/README.md)
 - Local API docs: [`docs/local-api.md`](docs/local-api.md)
 - DRM-protected streams (Widevine/FairPlay/PlayReady) are not supported
 

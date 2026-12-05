@@ -27,6 +27,8 @@ Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com
 
 每个平台制品都附带 SHA-256 校验和。macOS 预览包未经过 Apple 公证。
 
+浏览器扩展默认通过应用内置的本机 HTTP 桥接发送任务。需要 Native Messaging 时，可从 Actions 下载独立的 `flamingo-mygo-native-host-<platform>`，或从发行页下载 `flamingo-native-host-<platform>` 归档。 [Native Messaging 配置](browser-extension/native-host/README.md)
+
 ## 本地开发
 
 安装 Go 1.27.3 或更新版本和 aria2。Linux 还需要 GTK 3 运行时。在仓库根目录执行以下命令。
@@ -50,7 +52,7 @@ Go 界面在进程内调用 Go 下载服务。服务用 SQLite 保存任务，�
 
 - 扩展目录：[`browser-extension/`](browser-extension)
 - 扩展文档：[`browser-extension/README.md`](browser-extension/README.md)
-- Native Host 脚本：[`browser-extension/native-host/`](browser-extension/native-host)
+- [可选 Native Messaging 主机配置](browser-extension/native-host/README.md)
 - DRM 说明：受 DRM 保护的流（Widevine/FairPlay/PlayReady）不支持下载
 
 ## 失败诊断与限制

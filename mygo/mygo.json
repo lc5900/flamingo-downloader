@@ -6,7 +6,12 @@
   "license": "MIT",
   "icon": "icon.png",
   "out": "build",
-  "resourcesExclude": ["flamingo_engine", "flamingo_engine.exe"],
+  "resourcesExclude": [
+    "flamingo_engine",
+    "flamingo_engine.exe",
+    "flamingo-native-host",
+    "flamingo-native-host.exe"
+  ],
   "linux": {
     "webview": false,
     "command": "flamingo-native",
