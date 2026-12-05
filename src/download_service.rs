@@ -1639,6 +1639,10 @@ impl DownloadService {
     }
 
     pub async fn reset_global_settings_to_defaults(&self) -> Result<()> {
+        self.reset_global_settings_with_bridge_port(16789).await
+    }
+
+    pub async fn reset_global_settings_with_bridge_port(&self, port: u16) -> Result<()> {
         let current = self.db.load_global_settings()?;
         let default_download_dir = dirs::download_dir()
             .map(|p| p.to_string_lossy().to_string())
@@ -1658,7 +1662,7 @@ impl DownloadService {
             download_dir_rules: Vec::new(),
             category_rules: Vec::new(),
             browser_bridge_enabled: Some(true),
-            browser_bridge_port: Some(16789),
+            browser_bridge_port: Some(port),
             browser_bridge_token: current.browser_bridge_token,
             browser_bridge_allowed_origins: Some(
                 "chrome-extension://,moz-extension://".to_string(),

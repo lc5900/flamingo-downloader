@@ -1,142 +1,53 @@
-# 🦩 Flamingo Downloader
+# 🦩 Flamingo Downloader · MyGO 原生版
 
-[![Build](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml/badge.svg)](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml)
+[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-stable-orange)](https://www.rust-lang.org)
 
-Flamingo Downloader 是一个基于 **Tauri + Rust + aria2** 的跨平台桌面下载器。
+Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com/egoist/mygo) 和 Go 构建原生界面，下载由 Rust 服务与 aria2 执行。支持 HTTP、HTTPS、FTP、磁力链接和种子，也提供媒体发现、下载规则和浏览器集成。
 
-项目思路是：把复杂协议能力交给 aria2，把“稳定、好用、可维护”的下载产品体验做好。
-
-English README: [`README.md`](README.md)
-
-## 为什么是 Flamingo
-
-- 支持 HTTP/HTTPS/FTP、magnet、`.torrent`
-- 下载中 / 已下载分区清晰，常用操作完整
-- **媒体发现**：扫描网页中的可下载媒体资源，支持批量选择下载
-- **规则管理**：独立页面管理下载目录规则和分类自动打标规则
-- 全新的 Flamingo 桌面外壳：品牌侧栏、全局搜索、紧凑工具栏、右侧状态概览
-- SQLite 持久化 + 启动自检 + 任务恢复
-- 任务级参数可控（限速、分片、做种、请求头、保存目录）
-- 支持按 `ext/domain/type` 自动分流目录和分类
-- 浏览器桥接 + 扩展（Chromium / Firefox）
-- 支持 Native Messaging 模式
-- 支持主题与国际化（`zh-CN` / `en-US`）
+[English](README.md) · [功能清单与开发说明](docs/mygo-native.md)
 
 ## 界面截图
 
-截图使用演示任务和设置，展示浅色和深色外观。
+浅色下载队列和深色新建下载弹窗。
 
-### 主界面（下载中）
+![MyGO 原生版浅色下载队列](docs/screenshots/mygo-queue.png)
 
-![主界面 - 下载中](docs/screenshots/main-overview.png)
+![MyGO 原生版深色新建下载弹窗](docs/screenshots/mygo-new-download.png)
 
-任务列表上方显示总下载速度和队列状态。点击状态可筛选任务，点击存储入口可查看保存目录和可用空间。
+## 下载预览版
 
-### 主界面（已下载）
+在[本分支的 Actions 页面](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)打开最近一次成功的 **MyGO Native** 构建，从 **Artifacts** 下载对应平台的 ZIP 并解压。
 
-![主界面 - 已下载](docs/screenshots/main-downloaded.png)
+| 平台 | 制品 | 内容 |
+| --- | --- | --- |
+| Windows x64 | `flamingo-mygo-windows-amd64` | NSIS 安装器，内置 aria2 及其许可证 |
+| macOS Apple Silicon | `flamingo-mygo-darwin-arm64` | 临时签名的 `.app.tar.gz`。通过 `brew install aria2` 安装 aria2。 |
+| Linux x64 | `flamingo-mygo-linux-amd64` | DEB、RPM 和 tar 归档。系统安装包声明 aria2 依赖。使用 tar 归档前请安装 aria2 和 GTK 3。 |
 
-可切换最近下载和归档记录，展开历史摘要查看分类与来源域名统计。此图展示深色外观。
+每个平台制品都附带 SHA-256 校验和。macOS 预览包未经过 Apple 公证。
 
-### 新建下载
+## 本地开发
 
-![新建下载](docs/screenshots/add-download-modal.png)
+安装 Go 1.27.3 或更新版本、Rust stable 和 aria2。Linux 还需要 GTK 3 运行时。在仓库根目录执行以下命令。
 
-支持添加 URL、磁力链接和种子文件，可在添加任务前选择保存目录、预设、输出文件名和高级选项。
-
-### 媒体发现
-
-![媒体发现](docs/screenshots/media-discovery.png)
-
-扫描网页中的可下载媒体资源，支持批量选择和下载操作。
-
-### 规则管理
-
-![规则管理](docs/screenshots/rules-management.png)
-
-独立页面管理下载目录规则和分类自动打标规则。
-
-### 设置页
-
-![设置与诊断](docs/screenshots/settings-page.png)
-
-## 快速开始
-
-### 环境准备
-
-- Rust（stable）
-- Node.js 20.19+ 或 22.12+
-- 对应系统的 Tauri 2 构建依赖
-- 可用 `aria2c`（当前版本使用手动路径配置）
-
-### 开发运行
-
-```bash
-cd src-tauri
-cargo tauri dev
+```sh
+cargo build --locked --bin flamingo_engine
+cd mygo
+go run -tags mygo_nowebview .
 ```
 
-`cargo tauri dev` 会通过 Tauri 的 `beforeDevCommand` 先构建 React 前端，再启动桌面窗口。
+首次运行可在「偏好设置 → 引擎」核对下载目录和 aria2 路径。使用 `-profile` 指定独立数据目录，使用 `-locale zh-CN` 切换中文。构建安装包见[本地打包说明](docs/mygo-native.md#打包)。
 
-### 可选：只跑前端
+## CI 与架构
 
-```bash
-cd ui
-npm install
-npm run dev
-```
+[MyGO Native 流水线](.github/workflows/mygo-native.yml)在分支收到推送时运行，执行 Go 测试和静态检查，并在三个平台构建 Rust 引擎、打包原生客户端。每个平台通过标准输入输出验证包内引擎及 aria2 RPC，然后上传 Actions 预览制品。
 
-如果 Vite 提示当前 Node.js 版本不受支持，先升级 Node，再继续排查前端构建问题。
-
-### 首次使用建议
-
-在 **设置页**：
-
-1. 配置 `aria2 Binary Path`（或点击 `Detect aria2 Path`）
-2. 保存配置
-3. 点击 `Restart aria2`
-4. 点击 `RPC Ping` 验证联通
-
-## 本地构建
-
-```bash
-# 构建前端产物
-npm --prefix ui run build
-
-# 打包桌面应用
-cd src-tauri
-cargo tauri build
-```
-
-## CI / Release
-
-流水线文件：`.github/workflows/build-release.yml`
-
-主要包含：
-
-- 校验：fmt、clippy、UI lint、UI 单测、UI 构建、bundle 大小检查
-- 多平台构建：Linux / Windows / macOS arm64
-- 打包前注入 aria2 二进制
-- 上传桌面安装包和浏览器扩展 zip
-- 推送 `v*` 标签自动发布 Release
-- 配置 Apple secrets 后支持 macOS 签名/公证
-
-## 架构说明
-
-- **Tauri UI 层**：任务列表、弹窗、设置、日志
-- **Rust 服务层**：aria2 生命周期、RPC、校验、编排、数据库
-- **aria2 进程**：协议下载执行器
-
-核心原则：
-
-- UI 不直连 aria2 RPC
-- RPC 仅本地监听并带 token 校验
-- 应用任务模型是系统真相
+Go 界面启动独立的 `flamingo_engine` 进程，通过标准输入输出传递 JSON。Rust 服务管理 aria2 进程，用 SQLite 持久化任务。原生预览版使用单独的配置目录，浏览器桥接默认监听 `17789`。
 
 ## 浏览器集成
+
+扩展端点为 `http://127.0.0.1:17789/add`，令牌在「偏好设置 → 集成」查看。Local API 和 CLI 可使用 `http://127.0.0.1:17789/api`。
 
 - 扩展目录：[`browser-extension/`](browser-extension)
 - 扩展文档：[`browser-extension/README.md`](browser-extension/README.md)
@@ -163,10 +74,10 @@ Flamingo 会为失败任务记录可解释的健康原因。任务行和详情�
 ## 项目结构
 
 ```text
-src/                # Rust 核心服务
-src-tauri/          # Tauri 入口与打包配置
-ui/                 # React + Ant Design 前端
-aria2/              # bundled/runtime aria2 binaries
+mygo/               # MyGO 原生界面及打包配置
+src/bin/flamingo_engine.rs  # 标准输入输出协议入口
+src/                # Rust 下载服务与持久化
+src-tauri/, ui/     # Tauri 版
 browser-extension/  # 浏览器扩展与 native host 脚本
 ```
 

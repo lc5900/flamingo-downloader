@@ -1,0 +1,25 @@
+{
+  "name": "Flamingo Native",
+  "slug": "flamingo-native",
+  "identifier": "com.lc5900.flamingo.native",
+  "version": "0.3.0",
+  "license": "MIT",
+  "icon": "icon.png",
+  "out": "build",
+  "linux": {
+    "webview": false,
+    "command": "flamingo-native",
+    "formats": ["deb", "rpm"],
+    "depends": {
+      "deb": ["aria2"],
+      "rpm": ["aria2"]
+    }
+  },
+  "fileAssociations": [
+    {
+      "ext": ["torrent"],
+      "name": "BitTorrent File",
+      "mimeType": "application/x-bittorrent"
+    }
+  ]
+}

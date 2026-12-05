@@ -1,0 +1,169 @@
+name: MyGO Native
+
+on:
+  push:
+    branches: [codex/mygo-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mygo-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: MyGO Native (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            platform: windows-amd64
+          - runner: macos-15
+            platform: darwin-arm64
+          - runner: ubuntu-24.04
+            platform: linux-amd64
+    env:
+      GOFLAGS: -tags=mygo_nowebview
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends aria2 libgtk-3-0t64
+
+      - name: Install aria2 for macOS smoke test
+        if: runner.os == 'macOS'
+        run: brew install aria2
+
+      - name: Stage bundled aria2 and licenses for Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'aria2-1.37.0-win-64bit-build1.zip'
+          $uri = 'https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip'
+          Invoke-WebRequest -Uri $uri -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '67D015301EEF0B612191212D564C5BB0A14B5B9C4796B76454276A4D28D9B288') {
+            throw 'aria2 archive SHA-256 did not match'
+          }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'aria2'
+          Expand-Archive -LiteralPath $archive -DestinationPath $unpacked
+          $source = Join-Path $unpacked 'aria2-1.37.0-win-64bit-build1'
+          $destination = New-Item -ItemType Directory -Path 'mygo/resources/aria2/bin' -Force
+          foreach ($file in 'aria2c.exe', 'COPYING', 'LICENSE.OpenSSL') {
+            Copy-Item -LiteralPath (Join-Path $source $file) -Destination $destination.FullName
+          }
+
+      - name: Check Rust and test shared download core
+        if: runner.os == 'Linux'
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked --all-targets
+
+      - name: Check and test MyGO
+        shell: bash
+        working-directory: mygo
+        run: |
+          unformatted="$(gofmt -l ./*.go)"
+          if [ -n "$unformatted" ]; then
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go test ./...
+
+      - name: Build and stage the engine
+        shell: bash
+        run: |
+          cargo build --locked --release --bin flamingo_engine
+          engine=flamingo_engine
+          if [ "$RUNNER_OS" = Windows ]; then engine+=.exe; fi
+          mkdir -p mygo/resources
+          cp "target/release/$engine" "mygo/resources/$engine"
+
+      - name: Build native packages
+        shell: bash
+        working-directory: mygo
+        run: |
+          args=()
+          if [ "$RUNNER_OS" = macOS ]; then args=(-skip-dmg -sign -); fi
+          go tool mygo build "${args[@]}"
+
+      - name: Verify packages and smoke-test the staged engine
+        shell: bash
+        working-directory: mygo
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p ci-artifacts
+          shopt -s nullglob
+          output="build/$PLATFORM"
+          case "$RUNNER_OS" in
+            Windows)
+              packages=("$output"/flamingo-native-setup-*.exe)
+              test "${#packages[@]}" -eq 1
+              engine="$output/flamingo_engine.exe"
+              test -s "$output/aria2/bin/aria2c.exe"
+              test -s "$output/aria2/bin/COPYING"
+              ;;
+            macOS)
+              apps=("$output"/*.app)
+              test "${#apps[@]}" -eq 1
+              app="${apps[0]}"
+              engine="$app/Contents/Resources/flamingo_engine"
+              executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+              lipo "$app/Contents/MacOS/$executable" -verify_arch arm64
+              lipo "$engine" -verify_arch arm64
+              codesign --verify --deep --strict "$app"
+              archive="ci-artifacts/flamingo-native-macos-arm64.app.tar.gz"
+              tar -czf "$archive" -C "$output" "$(basename "$app")"
+              test -s "$archive"
+              packages=()
+              ;;
+            Linux)
+              deb=("$output"/flamingo-native*.deb)
+              rpm=("$output"/flamingo-native*.rpm)
+              archives=("$output"/flamingo-native-*-linux-amd64.tar.gz)
+              test "${#deb[@]}" -eq 1
+              test "${#rpm[@]}" -eq 1
+              test "${#archives[@]}" -eq 1
+              dpkg-deb -f "${deb[0]}" Depends | grep -F aria2
+              tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo_engine$'
+              packages=("${deb[0]}" "${rpm[0]}" "${archives[0]}")
+              engine="$output/flamingo_engine"
+              ;;
+          esac
+          for file in "${packages[@]}"; do
+            test -s "$file"
+            cp "$file" ci-artifacts/
+          done
+          python ../scripts/ci/smoke_mygo_engine.py "$engine"
+          (
+            cd ci-artifacts
+            if command -v sha256sum >/dev/null; then
+              sha256sum * > SHA256SUMS.txt
+            else
+              shasum -a 256 * > SHA256SUMS.txt
+            fi
+          )
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flamingo-mygo-${{ matrix.platform }}
+          path: mygo/ci-artifacts/
+          if-no-files-found: error

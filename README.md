@@ -1,142 +1,53 @@
-# 🦩 Flamingo Downloader
+# 🦩 Flamingo Downloader · MyGO Native
 
-[![Build](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml/badge.svg)](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml)
+[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-stable-orange)](https://www.rust-lang.org)
 
-Flamingo Downloader is a cross-platform desktop download manager built with **Tauri + Rust + aria2**.
+Flamingo is a cross-platform desktop download manager. This branch uses [MyGO](https://github.com/egoist/mygo) and Go for the native interface, with a Rust service and aria2 for transfers. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
 
-The goal is simple: keep protocol complexity in aria2, and deliver a stable, user-friendly download product on top of it.
-
-Chinese README: [`README_zh.md`](README_zh.md)
-
-## Why Flamingo
-
-- Supports HTTP/HTTPS/FTP, magnet, and `.torrent`
-- Clean split between **Downloading** and **Downloaded** workflows
-- **Media Discovery**: scan web pages for downloadable media resources with batch selection
-- **Rules management**: dedicated page for download directory rules and category auto-tag rules
-- Refreshed desktop shell with Flamingo branding, global search, compact toolbar controls, and a right-side status overview
-- Persistent task state with SQLite + startup self-check + recovery
-- Per-task controls (speed, split, seeding, headers, save dir)
-- Rule-based directories and category tagging (`ext/domain/type`)
-- Browser bridge + extension (Chromium and Firefox)
-- Native messaging support for safer browser integration
-- Themed desktop UI with i18n (`en-US`, `zh-CN`)
+[简体中文](README_zh.md) · [Feature inventory and developer notes](docs/mygo-native.md)
 
 ## Screenshots
 
-These screenshots show sample tasks and settings in the light and dark appearances.
+The download queue in light appearance and the New Download dialog in dark appearance.
 
-### Main (Downloading)
+![MyGO download queue in light appearance](docs/screenshots/mygo-queue.png)
 
-![Main Window - Downloading](docs/screenshots/main-overview.png)
+![MyGO New Download dialog in dark appearance](docs/screenshots/mygo-new-download.png)
 
-See the total download speed and queue breakdown above the task list. Select a status to filter the queue, or open the storage overview to see save directories and available space.
+## Download a preview
 
-### Main (Downloaded)
+Open the latest successful **MyGO Native** run on the [Actions page for this branch](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native). Download the ZIP from its **Artifacts** section and extract it.
 
-![Main Window - Downloaded](docs/screenshots/main-downloaded.png)
+| Platform | Artifact | Contents |
+| --- | --- | --- |
+| Windows x64 | `flamingo-mygo-windows-amd64` | NSIS installer with aria2 and its license files |
+| macOS Apple Silicon | `flamingo-mygo-darwin-arm64` | Ad-hoc-signed `.app.tar.gz`. Install aria2 with `brew install aria2`. |
+| Linux x64 | `flamingo-mygo-linux-amd64` | DEB, RPM, and a tarball. The packages declare aria2 as a dependency. For the tarball, install aria2 and GTK 3 first. |
 
-Browse recent or archived downloads and expand the history summary to see category and domain counts. This view shows the dark appearance.
+Each artifact includes SHA-256 checksums. The macOS preview is distributed without Apple notarization.
 
-### New Download
+## Develop locally
 
-![Add Download](docs/screenshots/add-download-modal.png)
+Install Go 1.27.3 or newer, stable Rust, and aria2. On Linux, install the GTK 3 runtime. Run from the repository root.
 
-Add a URL, magnet link, or torrent file. Choose a save directory and review presets, output naming, and advanced options before adding the task.
-
-### Media Discovery
-
-![Media Discovery](docs/screenshots/media-discovery.png)
-
-Scan web pages for downloadable media resources with batch selection and download action.
-
-### Rules Management
-
-![Rules Management](docs/screenshots/rules-management.png)
-
-Dedicated page for managing download directory rules and category auto-tag rules.
-
-### Settings
-
-![Settings](docs/screenshots/settings-page.png)
-
-## Quick Start
-
-### Prerequisites
-
-- Rust (stable)
-- Node.js 20.19+ or 22.12+
-- Tauri 2 build dependencies for your OS
-- A usable `aria2c` binary (current app flow uses manual path setting)
-
-### Run (dev)
-
-```bash
-cd src-tauri
-cargo tauri dev
+```sh
+cargo build --locked --bin flamingo_engine
+cd mygo
+go run -tags mygo_nowebview .
 ```
 
-`cargo tauri dev` builds the React UI first through Tauri's `beforeDevCommand`, then starts the desktop shell.
+On first launch, check the download folder and aria2 under **Preferences → Engine**. Use `-profile` for an isolated data directory or `-locale zh-CN` for Chinese. See the [local packaging guide](docs/mygo-native.md#打包) for staging the engine and running MyGO's packager.
 
-### Optional: run UI only
+## CI and architecture
 
-```bash
-cd ui
-npm install
-npm run dev
-```
+The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes to this branch. It runs Go tests and vet, builds the Rust engine, and verifies native packages on all three platforms. Each job smoke-tests the packaged engine over stdio and checks its aria2 RPC. Preview builds are uploaded to Actions.
 
-If Vite reports that your Node.js release is unsupported, upgrade Node before debugging the UI build itself.
-
-### First launch checklist
-
-In **Settings**:
-
-1. Set `aria2 Binary Path` (or use `Detect aria2 Path`)
-2. Save settings
-3. Click `Restart aria2`
-4. Click `RPC Ping`
-
-## Build
-
-```bash
-# Build frontend assets
-npm --prefix ui run build
-
-# Package desktop app
-cd src-tauri
-cargo tauri build
-```
-
-## Release Pipeline
-
-Workflow: `.github/workflows/build-release.yml`
-
-It includes:
-
-- Validation: fmt, clippy, ui lint, ui tests, ui build, bundle-size checks
-- Multi-platform builds (Linux / Windows / macOS arm64)
-- Staging aria2 binaries before packaging
-- Uploading desktop artifacts and browser extension zips
-- Publishing Release on tags (`v*`)
-- Optional macOS signing/notarization when Apple secrets are configured
-
-## Architecture
-
-- **Tauri UI**: task list, dialogs, settings, logs
-- **Rust service layer**: aria2 lifecycle, RPC, validation, orchestration, DB
-- **aria2 process**: transfer engine
-
-Design principles:
-
-- UI never calls aria2 RPC directly
-- RPC is local-only with token protection
-- Flamingo task model is the source of truth
+The Go UI starts `flamingo_engine` as a child process and sends JSON over stdio. The Rust service manages the aria2 process and persists tasks in SQLite. The native preview uses a separate profile and defaults to browser bridge port `17789`.
 
 ## Browser Integration
+
+Use `http://127.0.0.1:17789/add` with the bridge token from **Preferences → Integrations**. For the Local API or the CLI wrapper, use the `http://127.0.0.1:17789/api` base URL.
 
 - Extension source: [`browser-extension/`](browser-extension)
 - Extension docs: [`browser-extension/README.md`](browser-extension/README.md)
@@ -170,16 +81,14 @@ Known limits:
 Additional notes:
 
 - Privacy notes: [`docs/privacy-notes.md`](docs/privacy-notes.md)
-- Browser extension verification checklist: [`docs/browser-extension-checklist.md`](docs/browser-extension-checklist.md)
-- Download sample set: [`docs/download-sample-set.md`](docs/download-sample-set.md)
 
 ## Project Layout
 
 ```text
-src/                # Rust core service
-src-tauri/          # Tauri app entry and packaging config
-ui/                 # React + Ant Design frontend
-aria2/              # Bundled/runtime aria2 binaries
+mygo/               # MyGO native UI and packaging config
+src/bin/flamingo_engine.rs  # Private stdio host
+src/                # Rust download service and persistence
+src-tauri/, ui/     # Tauri edition
 browser-extension/  # Browser extension and native host scripts
 ```
 

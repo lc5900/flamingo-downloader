@@ -1,0 +1,8 @@
+/build/
+/ci-artifacts/
+/Flamingo
+/Flamingo.exe
+/mygo_*.syso
+/resources/flamingo_engine
+/resources/flamingo_engine.exe
+/resources/aria2/
