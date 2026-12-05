@@ -6,7 +6,7 @@ param(
   [Parameter(Position = 1)]
   [string]$Value,
 
-  [string]$Endpoint = "http://127.0.0.1:16789/api",
+  [string]$Endpoint = "http://127.0.0.1:17789/api",
   [string]$Token,
   [switch]$DeleteFiles
 )

@@ -73,7 +73,7 @@ func (a *desktop) composeView(c *ui.Context) {
 				AutoFocus().
 				Placeholder("https://example.com/archive.zip\nmagnet:?xt=urn:btih:…")
 			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if ui.Button(c, a.t("Choose torrent", "选择种子")).Clicked() {
+				if ui.Button(c, a.t("Choose file", "选择种子或 Metalink")).Clicked() {
 					a.pickTorrents()
 				}
 				if ui.Button(c, a.t("Paste", "粘贴")).Clicked() {
@@ -273,11 +273,11 @@ func (a *desktop) submitTransfer() {
 
 func (a *desktop) pickTorrents() {
 	window := a.window
-	title := a.t("Choose torrent files", "选择种子文件")
+	title := a.t("Choose a torrent or Metalink file", "选择种子或 Metalink 文件")
 	go func() {
 		files, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent: window, Title: title, Multiple: true,
-			Filters: []mygo.FileFilter{{Name: "Torrent", Extensions: []string{"torrent"}}},
+			Filters: []mygo.FileFilter{{Name: "Torrent or Metalink", Extensions: []string{"torrent", "metalink", "meta4"}}},
 		})
 		window.Update(func() {
 			if err != nil {

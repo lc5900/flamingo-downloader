@@ -294,8 +294,6 @@ func (a *desktop) desktopSettings(c *ui.Context) {
 }
 
 func (a *desktop) bridgeSettings(c *ui.Context) {
-	ui.Text(c, a.t("Restart Flamingo after changing the bridge port or enabling the bridge.", "更改桥接端口或启用桥接后，请重启 Flamingo。")).
-		TextColor(c.Theme().TextMuted)
 	port := setting[float64](a.settings, "browser_bridge_port")
 	if port != 0 {
 		ui.Text(c, fmt.Sprintf("http://127.0.0.1:%.0f/add", port)).Selectable()

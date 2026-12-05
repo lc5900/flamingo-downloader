@@ -16,7 +16,7 @@ No token input is required for the default extension-origin flow.
 
 Run Flamingo first. In Settings, check:
 - `Browser Bridge Enabled`
-- `Browser Bridge Port` (default `16789`)
+- `Browser Bridge Port` (default `17789`)
 - `Browser Bridge Token`
 
 ## 2) Load extension (Chrome/Edge)
@@ -40,8 +40,8 @@ Run Flamingo first. In Settings, check:
 ## 3) Configure extension
 
 Open extension options and set (optional/advanced):
-- Endpoint: `http://127.0.0.1:16789/add`
-- Token: optional (for strict mode; default extension-origin mode can keep it empty)
+- Endpoint: `http://127.0.0.1:17789/add`
+- Token: copy it from **Preferences → Integrations**
 - Enable Flamingo bridge: on
 - Auto-intercept downloads: on/off (optional)
 - Enable media sniffing (experimental): on/off
@@ -77,24 +77,9 @@ When enabled, bridge add for manifest URLs returns `mode=ffmpeg_merge`.
 - Some signed/expiring URLs may fail (`resource_not_found_or_expired`).
 - Auth/cookie-bound streams may require valid page session context.
 
-## 5) Native messaging host install (recommended)
+## Native messaging
 
-Use the provided installers in `browser-extension/native-host/` to register host:
-- host name: `com.lc5900.flamingo.bridge`
-- docs: `browser-extension/native-host/README.md`
-
-Quick commands:
-
-```bash
-cd browser-extension/native-host
-./install-host-macos.sh <chromium_extension_id> [firefox_extension_id] [endpoint] [token]
-./install-host-linux.sh <chromium_extension_id> [firefox_extension_id] [endpoint] [token]
-```
-
-```powershell
-cd browser-extension\native-host
-.\install-host-windows.ps1 -ChromiumExtensionId <extension_id> -FirefoxExtensionId flamingo-downloader@lc5900 -Endpoint http://127.0.0.1:16789/add -Token YOUR_TOKEN
-```
+The desktop package includes a Go native messaging host. [Register it for Chromium or Firefox](native-host/README.md) and enable **Use native messaging** in the extension.
 
 ## Build notes
 

@@ -3,7 +3,7 @@
 [![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com/egoist/mygo) 和 Go 构建原生界面，下载由 Rust 服务与 aria2 执行。支持 HTTP、HTTPS、FTP、磁力链接和种子，也提供媒体发现、下载规则和浏览器集成。
+Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com/egoist/mygo) 和 Go 构建原生界面，由 Go 下载服务管理任务，由 aria2 执行下载。支持 HTTP、HTTPS、FTP、磁力链接和种子，也提供媒体发现、下载规则和浏览器集成。
 
 [English](README.md) · [功能清单与开发说明](docs/mygo-native.md)
 
@@ -29,10 +29,9 @@ Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com
 
 ## 本地开发
 
-安装 Go 1.27.3 或更新版本、Rust stable 和 aria2。Linux 还需要 GTK 3 运行时。在仓库根目录执行以下命令。
+安装 Go 1.27.3 或更新版本和 aria2。Linux 还需要 GTK 3 运行时。在仓库根目录执行以下命令。
 
 ```sh
-cargo build --locked --bin flamingo_engine
 cd mygo
 go run -tags mygo_nowebview .
 ```
@@ -41,9 +40,9 @@ go run -tags mygo_nowebview .
 
 ## CI 与架构
 
-[MyGO Native 流水线](.github/workflows/mygo-native.yml)在分支收到推送时运行，执行 Go 测试和静态检查，并在三个平台构建 Rust 引擎、打包原生客户端。每个平台通过标准输入输出验证包内引擎及 aria2 RPC，然后上传 Actions 预览制品。
+[MyGO Native 流水线](.github/workflows/mygo-native.yml)执行 Go 测试和静态检查，用真实 aria2 验证本地下载并打包三个平台。应用和浏览器扩展上传至 Actions。推送 `mygo-v*` 标签时，同样的校验通过后会创建 GitHub Release。
 
-Go 界面启动独立的 `flamingo_engine` 进程，通过标准输入输出传递 JSON。Rust 服务管理 aria2 进程，用 SQLite 持久化任务。原生预览版使用单独的配置目录，浏览器桥接默认监听 `17789`。
+Go 界面在进程内调用 Go 下载服务。服务用 SQLite 保存任务，并通过带令牌的本机 RPC 管理 aria2。原生预览版使用单独的配置目录，浏览器桥接默认监听 `17789`。
 
 ## 浏览器集成
 
@@ -75,9 +74,8 @@ Flamingo 会为失败任务记录可解释的健康原因。任务行和详情�
 
 ```text
 mygo/               # MyGO 原生界面及打包配置
-src/bin/flamingo_engine.rs  # 标准输入输出协议入口
-src/                # Rust 下载服务与持久化
-src-tauri/, ui/     # Tauri 版
+mygo/engine*.go     # Go 下载服务与 SQLite 持久化
+mygo/cmd/           # Go 浏览器 Native Messaging 主机
 browser-extension/  # 浏览器扩展与 native host 脚本
 ```
 

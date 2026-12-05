@@ -3,7 +3,7 @@
 [![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Flamingo is a cross-platform desktop download manager. This branch uses [MyGO](https://github.com/egoist/mygo) and Go for the native interface, with a Rust service and aria2 for transfers. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
+Flamingo is a cross-platform desktop download manager. This branch uses [MyGO](https://github.com/egoist/mygo) and Go for the native interface, with a Go download service and aria2 for transfers. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
 
 [简体中文](README_zh.md) · [Feature inventory and developer notes](docs/mygo-native.md)
 
@@ -29,10 +29,9 @@ Each artifact includes SHA-256 checksums. The macOS preview is distributed witho
 
 ## Develop locally
 
-Install Go 1.27.3 or newer, stable Rust, and aria2. On Linux, install the GTK 3 runtime. Run from the repository root.
+Install Go 1.27.3 or newer and aria2. On Linux, install the GTK 3 runtime. Run from the repository root.
 
 ```sh
-cargo build --locked --bin flamingo_engine
 cd mygo
 go run -tags mygo_nowebview .
 ```
@@ -41,9 +40,9 @@ On first launch, check the download folder and aria2 under **Preferences → Eng
 
 ## CI and architecture
 
-The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes to this branch. It runs Go tests and vet, builds the Rust engine, and verifies native packages on all three platforms. Each job smoke-tests the packaged engine over stdio and checks its aria2 RPC. Preview builds are uploaded to Actions.
+The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes to this branch. It runs Go tests and vet, exercises real localhost downloads through aria2, and verifies native packages for Windows, macOS and Linux. Preview builds and browser extensions are uploaded to Actions. A `mygo-v*` tag publishes a release after the same checks pass.
 
-The Go UI starts `flamingo_engine` as a child process and sends JSON over stdio. The Rust service manages the aria2 process and persists tasks in SQLite. The native preview uses a separate profile and defaults to browser bridge port `17789`.
+The Go UI calls the download service in-process. The service persists tasks in SQLite and manages aria2 over a token-protected localhost RPC connection. The native preview uses a separate profile and defaults to browser bridge port `17789`.
 
 ## Browser Integration
 
@@ -86,9 +85,8 @@ Additional notes:
 
 ```text
 mygo/               # MyGO native UI and packaging config
-src/bin/flamingo_engine.rs  # Private stdio host
-src/                # Rust download service and persistence
-src-tauri/, ui/     # Tauri edition
+mygo/engine*.go     # Go download service and persistence
+mygo/cmd/           # Go browser Native Messaging host
 browser-extension/  # Browser extension and native host scripts
 ```
 

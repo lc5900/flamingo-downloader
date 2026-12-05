@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,9 +89,14 @@ func main() {
 		log.Fatal(err)
 	}
 	profile := flag.String("profile", filepath.Join(root, "Flamingo Native"), "directory for application data")
-	program := flag.String("engine", findEngine(), "path to the flamingo_engine executable")
+	program := flag.String("aria2", "", "path to the aria2c executable")
 	locale := flag.String("locale", "", "en-US or zh-CN")
 	flag.Parse()
+	absoluteProfile, err := filepath.Abs(*profile)
+	if err != nil {
+		log.Fatal(err)
+	}
+	*profile = absoluteProfile
 	if *profile == filepath.Join(root, "Flamingo Native") && !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
@@ -706,7 +712,7 @@ func (a *desktop) confirm(message string, action func()) {
 }
 
 func validSource(source string) bool {
-	if filepath.IsAbs(source) && strings.EqualFold(filepath.Ext(source), ".torrent") {
+	if filepath.IsAbs(source) && slices.Contains([]string{".torrent", ".metalink", ".meta4"}, strings.ToLower(filepath.Ext(source))) {
 		return true
 	}
 	u, err := url.Parse(source)

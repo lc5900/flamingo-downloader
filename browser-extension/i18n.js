@@ -78,7 +78,7 @@
       options_placeholder_blocklist: 'host:ads.example.com\npath:*tracker*',
       options_placeholder_intercept_allowlist: 'example.com\ndownload.example.org',
       options_placeholder_native_host: 'com.lc5900.flamingo.bridge',
-      options_placeholder_endpoint: 'http://127.0.0.1:16789/add',
+      options_placeholder_endpoint: 'http://127.0.0.1:17789/add',
       options_placeholder_token: 'optional (leave empty for default extension-origin mode)',
     },
     'zh-CN': {
@@ -159,7 +159,7 @@
       options_placeholder_blocklist: 'host:ads.example.com\npath:*tracker*',
       options_placeholder_intercept_allowlist: 'example.com\ndownload.example.org',
       options_placeholder_native_host: 'com.lc5900.flamingo.bridge',
-      options_placeholder_endpoint: 'http://127.0.0.1:16789/add',
+      options_placeholder_endpoint: 'http://127.0.0.1:17789/add',
       options_placeholder_token: '可选（留空使用默认 extension-origin 模式）',
     },
   };

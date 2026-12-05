@@ -3,6 +3,9 @@ name: MyGO Native
 on:
   push:
     branches: [codex/mygo-native]
+    tags: ['mygo-v*']
+  pull_request:
+    branches: [codex/mygo-native]
   workflow_dispatch:
 
 permissions:
@@ -35,11 +38,6 @@ jobs:
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -69,32 +67,23 @@ jobs:
             Copy-Item -LiteralPath (Join-Path $source $file) -Destination $destination.FullName
           }
 
-      - name: Check Rust and test shared download core
-        if: runner.os == 'Linux'
-        run: |
-          cargo fmt --all -- --check
-          cargo test --locked --all-targets
-
       - name: Check and test MyGO
         shell: bash
         working-directory: mygo
         run: |
-          unformatted="$(gofmt -l ./*.go)"
+          unformatted="$(gofmt -l ./*.go cmd)"
           if [ -n "$unformatted" ]; then
             printf '%s\n' "$unformatted"
             exit 1
           fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            FLAMINGO_TEST_ARIA2="$(pwd -W)/resources/aria2/bin/aria2c.exe"
+          else
+            FLAMINGO_TEST_ARIA2="$(command -v aria2c)"
+          fi
+          export FLAMINGO_TEST_ARIA2
           go vet ./...
-          go test ./...
-
-      - name: Build and stage the engine
-        shell: bash
-        run: |
-          cargo build --locked --release --bin flamingo_engine
-          engine=flamingo_engine
-          if [ "$RUNNER_OS" = Windows ]; then engine+=.exe; fi
-          mkdir -p mygo/resources
-          cp "target/release/$engine" "mygo/resources/$engine"
+          go test -count=1 ./...
 
       - name: Build native packages
         shell: bash
@@ -102,9 +91,16 @@ jobs:
         run: |
           args=()
           if [ "$RUNNER_OS" = macOS ]; then args=(-skip-dmg -sign -); fi
+          if [[ "$GITHUB_REF_NAME" == mygo-v* ]]; then
+            args+=(-version "${GITHUB_REF_NAME#mygo-v}")
+          fi
+          mkdir -p resources
+          host=flamingo-native-host
+          if [ "$RUNNER_OS" = Windows ]; then host+=.exe; fi
+          go build -o "resources/$host" ./cmd/flamingo-native-host
           go tool mygo build "${args[@]}"
 
-      - name: Verify packages and smoke-test the staged engine
+      - name: Verify packages and generate checksums
         shell: bash
         working-directory: mygo
         env:
@@ -117,7 +113,9 @@ jobs:
             Windows)
               packages=("$output"/flamingo-native-setup-*.exe)
               test "${#packages[@]}" -eq 1
-              engine="$output/flamingo_engine.exe"
+              test -s "$output/Flamingo Native.exe"
+              test -s "$output/flamingo-native-host.exe"
+              test ! -e "$output/flamingo_engine.exe"
               test -s "$output/aria2/bin/aria2c.exe"
               test -s "$output/aria2/bin/COPYING"
               ;;
@@ -125,10 +123,10 @@ jobs:
               apps=("$output"/*.app)
               test "${#apps[@]}" -eq 1
               app="${apps[0]}"
-              engine="$app/Contents/Resources/flamingo_engine"
               executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
               lipo "$app/Contents/MacOS/$executable" -verify_arch arm64
-              lipo "$engine" -verify_arch arm64
+              test ! -e "$app/Contents/Resources/flamingo_engine"
+              lipo "$app/Contents/Resources/flamingo-native-host" -verify_arch arm64
               codesign --verify --deep --strict "$app"
               archive="ci-artifacts/flamingo-native-macos-arm64.app.tar.gz"
               tar -czf "$archive" -C "$output" "$(basename "$app")"
@@ -143,16 +141,16 @@ jobs:
               test "${#rpm[@]}" -eq 1
               test "${#archives[@]}" -eq 1
               dpkg-deb -f "${deb[0]}" Depends | grep -F aria2
-              tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo_engine$'
+              tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo-native$'
+              tar -tzf "${archives[0]}" | grep -E '(^|/)flamingo-native-host$'
               packages=("${deb[0]}" "${rpm[0]}" "${archives[0]}")
-              engine="$output/flamingo_engine"
+              test ! -e "$output/flamingo_engine"
               ;;
           esac
           for file in "${packages[@]}"; do
             test -s "$file"
             cp "$file" ci-artifacts/
           done
-          python ../scripts/ci/smoke_mygo_engine.py "$engine"
           (
             cd ci-artifacts
             if command -v sha256sum >/dev/null; then
@@ -167,3 +165,51 @@ jobs:
           name: flamingo-mygo-${{ matrix.platform }}
           path: mygo/ci-artifacts/
           if-no-files-found: error
+
+  browser-extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Package Chromium and Firefox extensions
+        working-directory: browser-extension
+        run: |
+          mkdir -p dist firefox
+          files=(background.js i18n.js options.html options.js popup.html popup.js)
+          zip dist/flamingo-browser-extension-chromium.zip manifest.json "${files[@]}"
+          cp "${files[@]}" firefox/
+          cp manifest.firefox.json firefox/manifest.json
+          (cd firefox && zip ../dist/flamingo-browser-extension-firefox.zip ./*)
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flamingo-mygo-browser-extension
+          path: browser-extension/dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/mygo-v')
+    needs: [package, browser-extension]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: flamingo-mygo-*
+      - name: Publish verified MyGO assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release-files
+          for artifact in artifacts/flamingo-mygo-*; do
+            (cd "$artifact" && sha256sum -c SHA256SUMS.txt)
+            for file in "$artifact"/*; do
+              if [ "$(basename "$file")" != SHA256SUMS.txt ]; then
+                cp "$file" release-files/
+              fi
+            done
+          done
+          (cd release-files && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes --title "Flamingo Native ${GITHUB_REF_NAME#mygo-}" release-files/*

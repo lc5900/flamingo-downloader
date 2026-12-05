@@ -6,6 +6,7 @@
   "license": "MIT",
   "icon": "icon.png",
   "out": "build",
+  "resourcesExclude": ["flamingo_engine", "flamingo_engine.exe"],
   "linux": {
     "webview": false,
     "command": "flamingo-native",
@@ -20,6 +21,11 @@
       "ext": ["torrent"],
       "name": "BitTorrent File",
       "mimeType": "application/x-bittorrent"
+    },
+    {
+      "ext": ["metalink", "meta4"],
+      "name": "Metalink",
+      "mimeType": "application/metalink4+xml"
     }
   ]
 }
