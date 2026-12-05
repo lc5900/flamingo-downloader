@@ -211,5 +211,10 @@ jobs:
             done
           done
           (cd release-files && sha256sum * > SHA256SUMS.txt)
+          version="${GITHUB_REF_NAME#mygo-}"
+          release_flags=()
+          if [[ "${version%%+*}" == *-* ]]; then
+            release_flags+=(--prerelease)
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes --title "Flamingo Native ${GITHUB_REF_NAME#mygo-}" release-files/*
+            "${release_flags[@]}" --generate-notes --title "Flamingo Native $version" release-files/*
