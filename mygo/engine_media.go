@@ -201,6 +201,9 @@ func (e *engine) changeMerge(r *transferRecord, action string) error {
 
 func (e *engine) completed(r *transferRecord) {
 	e.log(r.Status, r.ID)
+	if r.Status == "completed" {
+		e.completions = append(e.completions, r.task)
+	}
 	if r.Status == "completed" && !r.Seeding && setting[bool](e.settings, "auto_delete_control_files") {
 		if root, err := os.OpenRoot(r.Directory); err == nil {
 			for _, file := range r.Files {

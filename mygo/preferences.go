@@ -55,6 +55,7 @@ var settingGroups = [][]fieldSpec{
 		{"minimize_to_tray", "Keep downloading when the window closes", "关闭窗口时继续下载", "boolean"},
 		{"clipboard_watch_enabled", "Offer links copied to the clipboard", "提示剪贴板中的链接", "boolean"},
 		{"notify_on_complete", "Notify when transfers complete or fail", "传输完成或失败时通知", "boolean"},
+		{"show_completion_dialog", "Show a dialog when downloads complete", "下载完成后显示弹窗", "boolean"},
 	},
 	{
 		{"browser_bridge_enabled", "Browser bridge", "浏览器桥接", "boolean"},
@@ -114,6 +115,9 @@ func (a *desktop) configure(patch object) {
 	call[object](a, "configure", patch, func(settings object, err error) {
 		if err == nil {
 			a.settings = settings
+			if !a.showCompletionDialog() {
+				a.completions = nil
+			}
 			if a.page == "settings" || a.page == "automation" {
 				a.loadPanel()
 			}

@@ -68,8 +68,9 @@ func (t task) eta() string {
 }
 
 type snapshot struct {
-	Tasks   []task `json:"tasks"`
-	Storage struct {
+	Tasks       []task `json:"tasks"`
+	Completions []task `json:"completions"`
+	Storage     struct {
 		Directory string `json:"download_dir"`
 		Free      int64  `json:"free_bytes"`
 	} `json:"storage"`

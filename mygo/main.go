@@ -53,6 +53,7 @@ type desktop struct {
 	tools           toolsPane
 	palette         bool
 	command         string
+	completions     []task
 }
 
 func (a *desktop) t(en, zh string) string {
@@ -255,7 +256,9 @@ func (a *desktop) poll(engine *engine) {
 }
 
 func (a *desktop) receive(state snapshot) bool {
-	changed := !reflect.DeepEqual(a.state, state)
+	completions := state.Completions
+	state.Completions = nil
+	changed := len(completions) > 0 || !reflect.DeepEqual(a.state, state)
 	notice := state.Notice
 	if notice != nil {
 		a.result(notice.Message, nil)
@@ -266,13 +269,28 @@ func (a *desktop) receive(state snapshot) bool {
 			prior[t.ID] = t.Status
 		}
 		for _, t := range state.Tasks {
-			if previous := prior[t.ID]; previous != "" && previous != t.Status && (t.Status == "completed" || t.Status == "error") {
+			if previous := prior[t.ID]; previous != "" && previous != t.Status && t.Status == "error" {
 				a.onTaskFinished(t)
 			}
 		}
 	}
 	a.state = state
+	for _, item := range completions {
+		a.onTaskFinished(item)
+	}
+	if len(completions) > 0 && a.showCompletionDialog() {
+		a.completions = append(a.completions, completions...)
+		if window := a.window; window != nil && (!window.IsVisible() || window.IsMinimized()) {
+			window.Show()
+			window.Restore()
+		}
+	}
 	return changed
+}
+
+func (a *desktop) showCompletionDialog() bool {
+	enabled, configured := a.settings["show_completion_dialog"].(bool)
+	return !configured || enabled
 }
 
 func (a *desktop) onTaskFinished(task task) {
@@ -435,8 +453,9 @@ func (a *desktop) workspace(c *ui.Context) {
 	t := c.Theme()
 	w, h := c.Size()
 	root := ui.Row(c).Size(w, h).AlignItems(ui.Stretch).Background(t.Background)
-	if (a.composer || a.queue.inspect || a.queue.columnPicker || a.queue.historySummary || a.palette) &&
-		!c.Preferences().ReduceTransparency && !c.Preferences().HighContrast {
+	modalOpen := a.composer || a.queue.inspect || a.queue.columnPicker || a.queue.historySummary || a.palette
+	completionOpen := !modalOpen && len(a.completions) > 0
+	if (modalOpen || completionOpen) && !c.Preferences().ReduceTransparency && !c.Preferences().HighContrast {
 		root.Blur(2)
 	}
 	if drop, ok := ui.DropData(root, transfer.DropOptions{Formats: []transfer.Format{transfer.FileList, transfer.URIList, transfer.Text}}); ok {
@@ -485,6 +504,42 @@ func (a *desktop) workspace(c *ui.Context) {
 	a.composeDialog(c)
 	a.taskInspector(c)
 	a.historyInspector(c)
+	if completionOpen {
+		a.completionDialog(c)
+	} else if modalOpen && len(a.completions) > 0 &&
+		!(a.composer || a.queue.inspect || a.queue.columnPicker || a.queue.historySummary || a.palette) {
+		c.Invalidate()
+	}
+}
+
+func (a *desktop) completionDialog(c *ui.Context) {
+	item := a.completions[0]
+	open := true
+	title := a.t("Download complete", "下载完成")
+	sheet(c.Key(item.ID), &open, title, 520, func() {
+		ui.Text(c, title).FontSize(22).Bold()
+		ui.Text(c, item.title()).MaxLines(2)
+		ui.Text(c, item.Directory).TextColor(c.Theme().TextMuted).MaxLines(2).Tooltip(item.Directory)
+		ui.Row(c).Gap(8).Wrap().Children(func() {
+			if ui.Button(c, a.t("Close", "关闭")).Clicked() {
+				open = false
+			}
+			ui.Spacer(c).Grow(1)
+			for _, action := range []choice{
+				{"open_directory", a.t("Open folder", "打开目录")},
+				{"open_file", a.t("Open file", "打开文件")},
+			} {
+				if ui.Button(c.Key(action.value), action.label).Disabled(a.busy || a.engine == nil).Clicked() {
+					a.changeTasks([]string{item.ID}, action.value, nil)
+					open = false
+				}
+			}
+		})
+	})
+	if !open {
+		a.completions = a.completions[1:]
+		c.Invalidate()
+	}
 }
 
 func (a *desktop) sidebar(c *ui.Context) {

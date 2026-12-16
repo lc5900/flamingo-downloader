@@ -61,9 +61,9 @@ MyGO 根据 `mygo.json` 注册种子和 Metalink 文件关联，并把原生程�
 go build -trimpath -ldflags '-s -w' -o build/optional-native-host/flamingo-native-host ./cmd/flamingo-native-host
 ```
 
-本分支的 [MyGO Native 流水线](../.github/workflows/mygo-native.yml)在 Windows x64、macOS ARM64 和 Linux x64 runner 上分别打包 Go 应用和可选浏览器主机。Windows 安装器内置 aria2。macOS 使用 `go tool mygo build -skip-dmg -sign -` 生成临时签名的应用后归档，使用系统安装的 aria2。Linux 生成 DEB、RPM 和 tar 归档，DEB 与 RPM 声明发行版的 aria2 依赖。
+[MyGO Native 流水线](../.github/workflows/mygo-native.yml)在 Windows x64、macOS ARM64 和 Linux x64 runner 上分别打包 Go 应用和可选浏览器主机。Windows 安装器内置 aria2。macOS 使用 `go tool mygo build -skip-dmg -sign -` 生成临时签名的应用后归档，使用系统安装的 aria2。Linux 生成 DEB、RPM 和 tar 归档，DEB 与 RPM 声明发行版的 aria2 依赖。
 
-[Actions 预览制品](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)包含 SHA-256 校验和。三个平台都会运行 Go 集成测试，验证 aria2 下载、暂停、恢复、校验和持久化。
+[主线 Actions 制品](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain)包含 SHA-256 校验和。三个平台都会运行 Go 集成测试，验证 aria2 下载、暂停、恢复、校验和持久化。
 
 ## 已验证范围
 

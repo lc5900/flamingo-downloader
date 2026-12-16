@@ -43,6 +43,7 @@ func defaultSettings(profile string) object {
 		"browser_bridge_allowed_origins": "chrome-extension://,moz-extension://", "local_api_scopes": "read,add,control",
 		"retry_max_attempts": float64(2), "retry_backoff_secs": float64(15), "metadata_timeout_secs": float64(180),
 		"post_complete_action": "none", "minimize_to_tray": runtime.GOOS == "windows", "notify_on_complete": true,
+		"show_completion_dialog":    true,
 		"auto_delete_control_files": true, "download_dir_rules": []any{}, "category_rules": []any{},
 		"speed_plan": "[]", "task_option_presets": "[]", "first_run_done": false,
 	})

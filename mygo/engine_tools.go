@@ -153,7 +153,7 @@ func (e *engine) tool(args object) (any, error) {
 		return e.updateAria(action == "update_engine")
 	case "app_update":
 		return object{"mode": "manual_release", "current_version": mygo.App.Version(), "channel": "native",
-			"url": "https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native"}, nil
+			"url": "https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain"}, nil
 	default:
 		return nil, fmt.Errorf("unknown service tool %q", action)
 	}

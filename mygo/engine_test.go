@@ -90,6 +90,15 @@ func TestNativeEngineDownloadsAndRestores(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(dir, "report.bin")); err != nil || !bytes.Equal(got, body) {
 		t.Fatalf("downloaded bytes differ: %v", err)
 	}
+	var state snapshot
+	call("snapshot", nil, &state)
+	if len(state.Completions) != 1 || state.Completions[0].ID != id {
+		t.Fatalf("expected a completion for %s, got %+v", id, state.Completions)
+	}
+	call("snapshot", nil, &state)
+	if len(state.Completions) != 0 {
+		t.Fatalf("completion appeared in multiple snapshots: %+v", state.Completions)
+	}
 	metalink := filepath.Join(profile, "fixture.meta4")
 	meta := fmt.Sprintf(`<?xml version="1.0"?><metalink xmlns="urn:ietf:params:xml:ns:metalink">
 		<file name="mirror.bin"><size>%d</size><url>%s/report.bin</url></file></metalink>`, len(body), server.URL)

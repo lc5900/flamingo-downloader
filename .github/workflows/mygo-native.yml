@@ -2,10 +2,10 @@ name: MyGO Native
 
 on:
   push:
-    branches: [codex/mygo-native]
+    branches: [main, codex/mygo-native]
     tags: ['mygo-v*']
   pull_request:
-    branches: [codex/mygo-native]
+    branches: [main, codex/mygo-native]
   workflow_dispatch:
 
 permissions:
@@ -228,6 +228,17 @@ jobs:
           name: flamingo-mygo-browser-extension
           path: browser-extension/dist/
           if-no-files-found: error
+
+  validate:
+    if: ${{ always() }}
+    needs: [package, browser-extension]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require native packages and browser extensions
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          EXTENSION_RESULT: ${{ needs.browser-extension.result }}
+        run: test "$PACKAGE_RESULT" = success && test "$EXTENSION_RESULT" = success
 
   release:
     if: startsWith(github.ref, 'refs/tags/mygo-v')

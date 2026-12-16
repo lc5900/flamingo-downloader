@@ -1,9 +1,9 @@
 # 🦩 Flamingo Downloader · MyGO Native
 
-[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
+[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=main)](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Flamingo is a cross-platform desktop download manager. This branch uses [MyGO](https://github.com/egoist/mygo) and Go for the native interface, with a Go download service and aria2 for transfers. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
+Flamingo is a cross-platform desktop download manager built with [MyGO](https://github.com/egoist/mygo), Go, and aria2. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
 
 [简体中文](README_zh.md) · [Feature inventory and developer notes](docs/mygo-native.md)
 
@@ -15,9 +15,11 @@ The download queue in light appearance and the New Download dialog in dark appea
 
 ![MyGO New Download dialog in dark appearance](docs/screenshots/mygo-new-download.png)
 
+Completed downloads show a dialog with **Open file** and **Open folder**. To turn it off, go to **Preferences → Desktop** and clear **Show a dialog when downloads complete**.
+
 ## Download a preview
 
-Open the latest successful **MyGO Native** run on the [Actions page for this branch](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native). Download the ZIP from its **Artifacts** section and extract it.
+Open the latest successful **MyGO Native** run on the [main branch’s Actions page](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain). Download the ZIP from its **Artifacts** section and extract it.
 
 | Platform | Artifact | Contents |
 | --- | --- | --- |
@@ -42,7 +44,7 @@ On first launch, check the download folder and aria2 under **Preferences → Eng
 
 ## CI and architecture
 
-The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes to this branch. It runs Go tests and vet, exercises real localhost downloads through aria2, and verifies native packages for Windows, macOS and Linux. Preview builds and browser extensions are uploaded to Actions. A `mygo-v*` tag publishes a release after the same checks pass.
+The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes and pull requests to `main`. It runs Go tests and vet, exercises real localhost downloads through aria2, and verifies native packages for Windows, macOS and Linux. Builds and browser extensions are uploaded to Actions. A `mygo-v*` tag publishes a release after the same checks pass.
 
 The Go UI calls the download service in-process. The service persists tasks in SQLite and manages aria2 over a token-protected localhost RPC connection. The native preview uses a separate profile and defaults to browser bridge port `17789`.
 

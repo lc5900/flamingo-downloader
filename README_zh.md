@@ -1,9 +1,9 @@
 # 🦩 Flamingo Downloader · MyGO 原生版
 
-[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=codex%2Fmygo-native)](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)
+[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=main)](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com/egoist/mygo) 和 Go 构建原生界面，由 Go 下载服务管理任务，由 aria2 执行下载。支持 HTTP、HTTPS、FTP、磁力链接和种子，也提供媒体发现、下载规则和浏览器集成。
+Flamingo 是跨平台桌面下载器，使用 [MyGO](https://github.com/egoist/mygo) 和 Go 构建原生界面，由 Go 下载服务管理任务，由 aria2 执行下载。支持 HTTP、HTTPS、FTP、磁力链接和种子，也提供媒体发现、下载规则和浏览器集成。
 
 [English](README.md) · [功能清单与开发说明](docs/mygo-native.md)
 
@@ -15,9 +15,11 @@ Flamingo 是跨平台桌面下载器。本分支使用 [MyGO](https://github.com
 
 ![MyGO 原生版深色新建下载弹窗](docs/screenshots/mygo-new-download.png)
 
+下载成功后会弹出完成窗口，可以直接打开文件或目录。如需关闭，请在「偏好设置 → 桌面」取消勾选「下载完成后显示弹窗」。
+
 ## 下载预览版
 
-在[本分支的 Actions 页面](https://github.com/lc5900/flamingo-downloader/actions?query=branch%3Acodex%2Fmygo-native)打开最近一次成功的 **MyGO Native** 构建，从 **Artifacts** 下载对应平台的 ZIP 并解压。
+在 [`main` 的 Actions 页面](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain)打开最近一次成功的 **MyGO Native** 构建，从 **Artifacts** 下载对应平台的 ZIP 并解压。
 
 | 平台 | 制品 | 内容 |
 | --- | --- | --- |

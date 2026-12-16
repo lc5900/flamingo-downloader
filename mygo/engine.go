@@ -41,6 +41,7 @@ type engine struct {
 	aria        *ariaSession
 	settings    object
 	records     map[string]*transferRecord
+	completions []task
 	merges      map[string]context.CancelFunc
 	bridge      *http.Server
 	bridgeError string
@@ -144,7 +145,9 @@ func (e *engine) dispatch(method string, args object) (any, error) {
 	case "configure":
 		return e.configure(args)
 	case "snapshot":
-		return object{"tasks": e.tasks(), "storage": e.storage()}, nil
+		state := object{"tasks": e.tasks(), "storage": e.storage(), "completions": e.completions}
+		e.completions = nil
+		return state, nil
 	case "inspect":
 		record, err := e.record(setting[string](args, "id"))
 		if err != nil {

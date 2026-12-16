@@ -85,6 +85,52 @@ func TestNativeOptionsRetainEditsAndLanguage(t *testing.T) {
 	}
 }
 
+func TestDownloadCompletionDialog(t *testing.T) {
+	app := exampleDesktop()
+	view := ui.NewTester(app.view, 1240, 790)
+	app.receive(app.state)
+	view.Frame()
+	if view.HasText("Download complete") {
+		t.Fatal("a historical download opened the completion dialog")
+	}
+	first := task{ID: "fast", Name: "Finished instantly.zip", Status: "completed", Directory: "Downloads"}
+	second := task{ID: "second", Name: "Second download.zip", Status: "completed", Directory: "Downloads"}
+	if err := view.Click("New Download"); err != nil {
+		t.Fatal(err)
+	}
+	state := snapshot{Tasks: []task{first, second}, Completions: []task{first, second}}
+	app.receive(state)
+	view.Frame()
+	if view.HasText("Download complete") {
+		t.Fatal("the completion dialog interrupted the download composer")
+	}
+	view.Key(0, ui.KeyEscape)
+	view.Frame()
+	for _, label := range []string{"Download complete", first.Name, "Open file", "Open folder"} {
+		if !view.HasText(label) {
+			t.Fatalf("completion dialog is missing %q: %q", label, view.Texts())
+		}
+	}
+	if err := view.Click("Close"); err != nil {
+		t.Fatal(err)
+	}
+	view.Frame()
+	if len(app.completions) != 1 || !view.HasText(second.Name) {
+		t.Fatalf("the next completion was not shown: %q", view.Texts())
+	}
+	view.Key(0, ui.KeyEscape)
+	view.Frame()
+	if view.HasText("Download complete") || len(app.completions) != 0 {
+		t.Fatal("the completion dialog did not dismiss")
+	}
+	app.settings["show_completion_dialog"] = false
+	app.receive(state)
+	view.Frame()
+	if view.HasText("Download complete") || len(app.completions) != 0 {
+		t.Fatal("the completion dialog opened after being turned off")
+	}
+}
+
 func TestNativeWorkspacePreview(t *testing.T) {
 	path := os.Getenv("FLAMINGO_NATIVE_PREVIEW")
 	if path == "" {
