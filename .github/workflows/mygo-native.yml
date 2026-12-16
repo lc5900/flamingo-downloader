@@ -33,7 +33,7 @@ jobs:
     env:
       GOFLAGS: -tags=mygo_nowebview
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
         with:
           go-version-file: mygo/go.mod
@@ -212,7 +212,7 @@ jobs:
   browser-extension:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Package Chromium and Firefox extensions
         working-directory: browser-extension
         run: |
