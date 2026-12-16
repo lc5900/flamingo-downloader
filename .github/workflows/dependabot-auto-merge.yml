@@ -1,20 +1,27 @@
 name: Dependabot Auto Merge
 
 on:
-  pull_request_target:
+  pull_request:
+    branches: [main]
     types:
       - opened
       - synchronize
       - reopened
       - ready_for_review
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   dependabot-auto-merge:
-    if: github.actor == 'dependabot[bot]' && github.event.pull_request.draft == false
+    # Only handle Dependabot's own updates from branches in this repository.
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
 
     steps:
