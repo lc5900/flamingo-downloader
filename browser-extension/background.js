@@ -7,7 +7,7 @@ const DEFAULTS = {
   sniffBlocklist: "",
   interceptAllowlist: "",
   nativeHost: "com.lc5900.flamingo.bridge",
-  endpoint: "http://127.0.0.1:16789/add",
+  endpoint: "http://127.0.0.1:17789/add",
   token: "",
 };
 const MAX_MEDIA_CANDIDATES = 200;
@@ -211,7 +211,7 @@ async function sendViaNativeMessaging(host, payload) {
 
 function toHealthEndpoint(addEndpoint) {
   const raw = String(addEndpoint || "").trim();
-  if (!raw) return "http://127.0.0.1:16789/health";
+  if (!raw) return "http://127.0.0.1:17789/health";
   try {
     const u = new URL(raw);
     if (u.pathname.endsWith("/add")) {
@@ -222,7 +222,7 @@ function toHealthEndpoint(addEndpoint) {
     u.search = "";
     return u.toString();
   } catch {
-    return "http://127.0.0.1:16789/health";
+    return "http://127.0.0.1:17789/health";
   }
 }
 

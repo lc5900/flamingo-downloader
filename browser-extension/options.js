@@ -31,7 +31,7 @@ const DEFAULTS = {
   sniffBlocklist: '',
   interceptAllowlist: '',
   nativeHost: 'com.lc5900.flamingo.bridge',
-  endpoint: 'http://127.0.0.1:16789/add',
+  endpoint: 'http://127.0.0.1:17789/add',
   token: '',
 };
 

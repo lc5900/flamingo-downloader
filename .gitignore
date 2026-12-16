@@ -1,9 +1,10 @@
 /target
-/src-tauri/target
+/src-tauri/target/
+node_modules/
+*.log
 /runtime/
 /downloads/
 .DS_Store
-ui/pnpm-lock.yaml
 
 # Internal docs / AI tooling
 CLAUDE.md

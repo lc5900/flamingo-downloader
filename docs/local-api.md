@@ -2,7 +2,7 @@
 
 Flamingo exposes a localhost-only control surface on the same port as the browser bridge.
 
-- Base URL: `http://127.0.0.1:16789/api`
+- Base URL: `http://127.0.0.1:17789/api`
 - Auth header: `X-Token: <browser bridge token>`
 - Scope setting: `read`, `add`, `control`
 

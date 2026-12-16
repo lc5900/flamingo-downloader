@@ -1,146 +1,60 @@
-# 🦩 Flamingo Downloader
+# 🦩 Flamingo Downloader · MyGO Native
 
-[![Build](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml/badge.svg)](https://github.com/lc5900/flamingo-downloader/actions/workflows/build-release.yml)
+[![MyGO Native CI](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml/badge.svg?branch=main)](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-stable-orange)](https://www.rust-lang.org)
 
-Flamingo Downloader is a cross-platform desktop download manager built with **Tauri + Rust + aria2**.
+Flamingo is a cross-platform desktop download manager built with [MyGO](https://github.com/egoist/mygo), Go, and aria2. It supports HTTP, HTTPS, FTP, magnets, and torrent files, with media discovery, download rules, and browser integration.
 
-The goal is simple: keep protocol complexity in aria2, and deliver a stable, user-friendly download product on top of it.
-
-Chinese README: [`README_zh.md`](README_zh.md)
-
-## Why Flamingo
-
-- Supports HTTP/HTTPS/FTP, magnet, and `.torrent`
-- Clean split between **Downloading** and **Downloaded** workflows
-- **Media Discovery**: scan web pages for downloadable media resources with batch selection
-- **Rules management**: dedicated page for download directory rules and category auto-tag rules
-- Refreshed desktop shell with Flamingo branding, global search, compact toolbar controls, and a right-side status overview
-- Persistent task state with SQLite + startup self-check + recovery
-- Per-task controls (speed, split, seeding, headers, save dir)
-- Rule-based directories and category tagging (`ext/domain/type`)
-- Browser bridge + extension (Chromium and Firefox)
-- Native messaging support for safer browser integration
-- Themed desktop UI with i18n (`en-US`, `zh-CN`)
+[简体中文](README_zh.md) · [Feature inventory and developer notes](docs/mygo-native.md)
 
 ## Screenshots
 
-These screenshots show sample tasks and settings in the light and dark appearances.
+The download queue in light appearance and the New Download dialog in dark appearance.
 
-### Main (Downloading)
+![MyGO download queue in light appearance](docs/screenshots/mygo-queue.png)
 
-![Main Window - Downloading](docs/screenshots/main-overview.png)
+![MyGO New Download dialog in dark appearance](docs/screenshots/mygo-new-download.png)
 
-See the total download speed and queue breakdown above the task list. Select a status to filter the queue, or open the storage overview to see save directories and available space.
+Completed downloads show a dialog with **Open file** and **Open folder**. To turn it off, go to **Preferences → Desktop** and clear **Show a dialog when downloads complete**.
 
-### Main (Downloaded)
+## Download a preview
 
-![Main Window - Downloaded](docs/screenshots/main-downloaded.png)
+Open the latest successful **MyGO Native** run on the [main branch’s Actions page](https://github.com/lc5900/flamingo-downloader/actions/workflows/mygo-native.yml?query=branch%3Amain). Download the ZIP from its **Artifacts** section and extract it.
 
-Browse recent or archived downloads and expand the history summary to see category and domain counts. This view shows the dark appearance.
+| Platform | Artifact | Contents |
+| --- | --- | --- |
+| Windows x64 | `flamingo-mygo-windows-amd64` | NSIS installer with aria2 and its license files |
+| macOS Apple Silicon | `flamingo-mygo-darwin-arm64` | Ad-hoc-signed `.app.tar.gz`. Install aria2 with `brew install aria2`. |
+| Linux x64 | `flamingo-mygo-linux-amd64` | DEB, RPM, and a tarball. The packages declare aria2 as a dependency. For the tarball, install aria2 and GTK 3 first. |
 
-### New Download
+Each artifact includes SHA-256 checksums. The macOS preview is distributed without Apple notarization.
 
-![Add Download](docs/screenshots/add-download-modal.png)
+The browser extension works with the built-in local HTTP bridge. For Native Messaging, download the separate `flamingo-mygo-native-host-<platform>` Actions artifact or the `flamingo-native-host-<platform>` release archive. [Native Messaging setup](browser-extension/native-host/README.md)
 
-Add a URL, magnet link, or torrent file. Choose a save directory and review presets, output naming, and advanced options before adding the task.
+## Develop locally
 
-### Media Discovery
+Install Go 1.27.3 or newer and aria2. On Linux, install the GTK 3 runtime. Run from the repository root.
 
-![Media Discovery](docs/screenshots/media-discovery.png)
-
-Scan web pages for downloadable media resources with batch selection and download action.
-
-### Rules Management
-
-![Rules Management](docs/screenshots/rules-management.png)
-
-Dedicated page for managing download directory rules and category auto-tag rules.
-
-### Settings
-
-![Settings](docs/screenshots/settings-page.png)
-
-## Quick Start
-
-### Prerequisites
-
-- Rust (stable)
-- Node.js 20.19+ or 22.12+
-- Tauri 2 build dependencies for your OS
-- A usable `aria2c` binary (current app flow uses manual path setting)
-
-### Run (dev)
-
-```bash
-cd src-tauri
-cargo tauri dev
+```sh
+cd mygo
+go run -tags mygo_nowebview .
 ```
 
-`cargo tauri dev` builds the React UI first through Tauri's `beforeDevCommand`, then starts the desktop shell.
+On first launch, check the download folder and aria2 under **Preferences → Engine**. Use `-profile` for an isolated data directory or `-locale zh-CN` for Chinese. See the [local packaging guide](docs/mygo-native.md#打包) for running MyGO's packager.
 
-### Optional: run UI only
+## CI and architecture
 
-```bash
-cd ui
-npm install
-npm run dev
-```
+The [MyGO Native workflow](.github/workflows/mygo-native.yml) runs on pushes and pull requests to `main`. It runs Go tests and vet, exercises real localhost downloads through aria2, and verifies native packages for Windows, macOS and Linux. Builds and browser extensions are uploaded to Actions. A `mygo-v*` tag publishes a release after the same checks pass.
 
-If Vite reports that your Node.js release is unsupported, upgrade Node before debugging the UI build itself.
-
-### First launch checklist
-
-In **Settings**:
-
-1. Set `aria2 Binary Path` (or use `Detect aria2 Path`)
-2. Save settings
-3. Click `Restart aria2`
-4. Click `RPC Ping`
-
-## Build
-
-```bash
-# Build frontend assets
-npm --prefix ui run build
-
-# Package desktop app
-cd src-tauri
-cargo tauri build
-```
-
-## Release Pipeline
-
-Workflow: `.github/workflows/build-release.yml`
-
-It includes:
-
-- Validation: fmt, clippy, ui lint, ui tests, ui build, bundle-size checks
-- Multi-platform builds (Linux / Windows / macOS arm64)
-- Staging aria2 binaries before packaging
-- Uploading desktop artifacts and browser extension zips
-- Publishing Release on tags (`v*`)
-- Optional macOS signing/notarization when Apple secrets are configured
-
-## Architecture
-
-- **Tauri UI**: task list, dialogs, settings, logs
-- **Rust service layer**: aria2 lifecycle, RPC, validation, orchestration, DB
-- **aria2 process**: transfer engine
-
-Design principles:
-
-- UI never calls aria2 RPC directly
-- RPC is local-only with token protection
-- Flamingo task model is the source of truth
+The Go UI calls the download service in-process. The service persists tasks in SQLite and manages aria2 over a token-protected localhost RPC connection. The native preview uses a separate profile and defaults to browser bridge port `17789`.
 
 ## Browser Integration
 
+Use `http://127.0.0.1:17789/add` with the bridge token from **Preferences → Integrations**. For the Local API or the CLI wrapper, use the `http://127.0.0.1:17789/api` base URL.
+
 - Extension source: [`browser-extension/`](browser-extension)
 - Extension docs: [`browser-extension/README.md`](browser-extension/README.md)
-- Native host scripts: [`browser-extension/native-host/`](browser-extension/native-host)
+- Optional Native Messaging setup [documentation](browser-extension/native-host/README.md)
 - Local API docs: [`docs/local-api.md`](docs/local-api.md)
 - DRM-protected streams (Widevine/FairPlay/PlayReady) are not supported
 
@@ -170,16 +84,13 @@ Known limits:
 Additional notes:
 
 - Privacy notes: [`docs/privacy-notes.md`](docs/privacy-notes.md)
-- Browser extension verification checklist: [`docs/browser-extension-checklist.md`](docs/browser-extension-checklist.md)
-- Download sample set: [`docs/download-sample-set.md`](docs/download-sample-set.md)
 
 ## Project Layout
 
 ```text
-src/                # Rust core service
-src-tauri/          # Tauri app entry and packaging config
-ui/                 # React + Ant Design frontend
-aria2/              # Bundled/runtime aria2 binaries
+mygo/               # MyGO native UI and packaging config
+mygo/engine*.go     # Go download service and persistence
+mygo/cmd/           # Go browser Native Messaging host
 browser-extension/  # Browser extension and native host scripts
 ```
 
