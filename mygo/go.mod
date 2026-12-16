@@ -6,7 +6,7 @@ require (
 	github.com/egoist/mygo v0.11.1
 	github.com/gofrs/flock v0.13.2
 	github.com/huin/goupnp v1.3.1
-	github.com/ulikunitz/xz v0.5.15
+	github.com/ulikunitz/xz v0.5.18
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
