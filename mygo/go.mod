@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/egoist/mygo v0.11.1
-	github.com/gofrs/flock v0.13.0
+	github.com/gofrs/flock v0.13.2
 	github.com/huin/goupnp v1.3.0
 	github.com/ulikunitz/xz v0.5.15
 	golang.org/x/net v0.65.0
