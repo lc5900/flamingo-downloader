@@ -156,7 +156,7 @@ jobs:
             fi
           )
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flamingo-mygo-${{ matrix.platform }}
           path: mygo/ci-artifacts/
@@ -203,7 +203,7 @@ jobs:
             fi
           )
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flamingo-mygo-native-host-${{ matrix.platform }}
           path: mygo/build/native-host-artifacts/
@@ -223,7 +223,7 @@ jobs:
           cp manifest.firefox.json firefox/manifest.json
           (cd firefox && zip ../dist/flamingo-browser-extension-firefox.zip ./*)
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flamingo-mygo-browser-extension
           path: browser-extension/dist/
